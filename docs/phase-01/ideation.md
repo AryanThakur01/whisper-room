@@ -4,9 +4,9 @@
 
 ## 1. The idea
 
-Whisper Room is a working end to end encrypted chat app built from scratch on the Signal Protocol, the same protocol WhatsApp uses. A live side panel shows every key, every encryption step, and exactly what the server can and cannot see as messages fly.
+Whisper Room is a working end to end encrypted chat app built from scratch on the Signal Protocol, the same protocol WhatsApp uses.
 
-**Pitch:** "I rebuilt WhatsApp's encryption from scratch so you can watch it work."
+**Pitch:** "I rebuilt WhatsApp's encryption from scratch to understand how it works."
 
 ## 2. How WhatsApp's encryption works (plain words)
 
@@ -36,13 +36,6 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 * Double Ratchet implemented by me, including out of order messages.
 * Server stores only public prekey bundles and forwards ciphertext.
 
-### The glass box panel (the hook)
-
-* Split screen: normal chat on the left, live internals on the right.
-* Timeline of every crypto event: key generated, DH computed, chain key advanced, message key used and deleted.
-* "Server view" tab showing exactly what the server stores: gibberish plus metadata.
-* Hover any message to see the key that encrypted it and confirm that key is now gone.
-
 ### Attack mode (the wow moment)
 
 * A "Steal Bob's keys" button midway through the chat.
@@ -62,9 +55,9 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
  Alice's browser                  Relay server                  Bob's browser
  ┌──────────────────┐          ┌─────────────────┐          ┌──────────────────┐
  │ Chat UI          │          │ Prekey bundles  │          │ Chat UI          │
- │ Glass box panel  │ ◀──────▶ │ (public only)   │ ◀──────▶ │ Glass box panel  │
+ │ Attack mode      │ ◀──────▶ │ (public only)   │ ◀──────▶ │ Attack mode      │
  │ X3DH + Ratchet   │ WebSocket│ Ciphertext relay│ WebSocket│ X3DH + Ratchet   │
- │ Key store        │          │ Server view log │          │ Key store        │
+ │ Key store        │          │ No private keys │          │ Key store        │
  └──────────────────┘          └─────────────────┘          └──────────────────┘
         All crypto happens here         Sees no content          All crypto happens here
 ```
@@ -75,9 +68,8 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 | :--- | :--- | :--- |
 | Crypto primitives | libsodium.js (X25519, Ed25519, HKDF, AEAD) | Never write raw primitives myself; implement the protocol on top |
 | Protocol logic | TypeScript, written by me | This is the actual project |
-| Frontend | React + Vite | Fast to build the split screen panel |
+| Frontend | React + Vite | Fast to build the chat UI |
 | UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets the demo apart from a stock chat app |
-| Visualisation | Event bus from the crypto layer feeding the panel; Framer Motion for animation | Every crypto step emits an event, the panel just listens |
 | Relay server | Node.js + WebSocket | Dumb by design: stores bundles, forwards blobs |
 | Key storage | In memory (IndexedDB as stretch) | Keep scope tight |
 | Tests | Vitest | Round trip, out of order, and attack scenarios |
@@ -88,9 +80,9 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 ```
 whisper-room/
   packages/
-    protocol/      x3dh.ts, ratchet.ts, keys.ts, events.ts, tests/
-    client/        React app, chat UI, glass box panel, attack mode
-    server/        WebSocket relay, prekey store, server view log
+    protocol/      x3dh.ts, ratchet.ts, keys.ts, tests/
+    client/        React app, chat UI, attack mode
+    server/        WebSocket relay, prekey store
   docs/            protocol notes, diagrams, launch assets
   README.md
 ```
@@ -103,24 +95,23 @@ whisper-room/
 | 2 | Keys and X3DH in the protocol package | Alice and Bob derive the same shared secret in a test |
 | 3 | Double Ratchet | 100 messages round trip in a test, including out of order delivery |
 | 4 | Relay server + basic chat UI | Two browser tabs chat encrypted through the server |
-| 5 | Glass box panel + server view | Every crypto event animates live in the panel |
-| 6 | Attack mode + polish + deploy | Live link works; steal keys demo behaves as designed |
+| 5 | Attack mode | Steal keys and tampering demos behave as designed |
+| 6 | Neumorphic UI polish + deploy | Live link works and the UI is finished |
 | 7 | Launch: README, demo video, X thread, LinkedIn post | Everything published |
 
-**Buffer rule:** if Day 3 slips, cut stretch features first, then animation polish. Never cut attack mode; it is the hook.
+**Buffer rule:** if Day 3 slips, cut stretch features first, then UI polish. Never cut attack mode; it is the hook.
 
 ## 6. Launch plan
 
 **Demo reel (45 to 60 seconds)**
 
 1. Hook: "WhatsApp says your chats are encrypted. I rebuilt it to see what that actually means."
-2. Alice sends "hi", the panel lights up with keys and ratchet steps.
-3. Cut to server view: pure gibberish.
-4. Hit "Steal Bob's keys": old messages stay locked.
-5. Bob replies, the attacker gets locked out again. "It heals itself."
-6. Close: "Open source, link in bio."
+2. Alice sends "hi" and it reaches Bob encrypted.
+3. Hit "Steal Bob's keys": old messages stay locked.
+4. Bob replies, the attacker gets locked out again. "It heals itself."
+5. Close: "Open source, link in bio."
 
-**X thread:** one tweet per concept (prekeys, X3DH, ratchet, self healing), each with a GIF from the panel. The last tweet links the repo and the live demo.
+**X thread:** one tweet per concept (prekeys, X3DH, ratchet, self healing), each with a diagram. The last tweet links the repo and the live demo.
 
 **GitHub README:** a GIF at the top, a plain words explainer, architecture diagram, how to run locally, and a clear "educational, not audited" note.
 
@@ -133,7 +124,7 @@ whisper-room/
 | Crypto bugs that silently break security | Use libsodium for primitives, follow the Signal specs exactly, write tests for each property I claim |
 | Overclaiming security | Label it "educational, not production ready" everywhere |
 | Double Ratchet takes longer than a day | Ship without out of order handling first, add it after |
-| Visual panel eats all the time | Start with a plain event log; animate only if Day 5 has spare hours |
+| UI polish eats all the time | Build plain components first; add neumorphic styling only if Day 6 has spare hours |
 | Deploy issues on launch day | Deploy a rough version on Day 4, not Day 7 |
 
 ## 8. Success criteria
@@ -183,7 +174,6 @@ Extend Stranger Mode (and normal chats) to live video calls.
 * **WebRTC for the call:** browsers connect peer to peer, and WebRTC already encrypts media in transit (DTLS SRTP).
 * **True end to end encryption:** when a call has to pass through a relay server (TURN or an SFU), add an extra encryption layer on each video frame using Insertable Streams with SFrame. The keys come from the existing Whisper Room session, so the relay only forwards scrambled frames.
 * **Key verification on screen:** both users see the same short safety code or emoji set during the call, proving nobody is in the middle.
-* **Glass box for video:** the panel shows frame keys rotating live and what the relay server sees, which is noise.
 
 **Extra challenges**
 
