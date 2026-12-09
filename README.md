@@ -31,6 +31,7 @@ Every app says "messages are end to end encrypted" and moves on. Whisper Room im
 |-------------|------------|
 | Language    | TypeScript |
 | Frontend    | Vite, React, TanStack Router, Tailwind CSS |
+| UI style    | Neumorphism (soft UI) |
 | Crypto      | libsodium.js (primitives), protocol written by hand |
 | Relay       | Node.js + WebSocket |
 | CI/CD       | GitHub Actions |

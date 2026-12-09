@@ -76,6 +76,7 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 | Crypto primitives | libsodium.js (X25519, Ed25519, HKDF, AEAD) | Never write raw primitives myself; implement the protocol on top |
 | Protocol logic | TypeScript, written by me | This is the actual project |
 | Frontend | React + Vite | Fast to build the split screen panel |
+| UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets the demo apart from a stock chat app |
 | Visualisation | Event bus from the crypto layer feeding the panel; Framer Motion for animation | Every crypto step emits an event, the panel just listens |
 | Relay server | Node.js + WebSocket | Dumb by design: stores bundles, forwards blobs |
 | Key storage | In memory (IndexedDB as stretch) | Keep scope tight |
