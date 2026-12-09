@@ -5,8 +5,6 @@
 [![CI](https://github.com/AryanThakur01/whisper-room/actions/workflows/ci.yml/badge.svg)](https://github.com/AryanThakur01/whisper-room/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/AryanThakur01/whisper-room)](LICENSE)
 
-> ⚠️ Educational, not audited. Do not use for real secrets.
-
 ---
 
 ## 📖 Table of Contents
@@ -21,7 +19,7 @@
 
 ## Overview
 
-Every app says "messages are end to end encrypted" and moves on. Whisper Room implements the Signal Protocol behind that promise from scratch, with an attack mode that demonstrates forward secrecy and self healing. See [docs/ideation.md](docs/ideation.md) for the full plan.
+Every app says "messages are end to end encrypted" and moves on. Whisper Room implements the Signal Protocol behind that promise from scratch, with forward secrecy and self healing sessions. See [docs/phase-01/ideation.md](docs/phase-01/ideation.md) for the full plan.
 
 ---
 

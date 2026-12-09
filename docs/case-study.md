@@ -26,7 +26,7 @@
 >
 > **How:** Write this section LAST, after everything else is done. Pull the single most impressive result into the TL;DR.
 >
-> **Example:** "Whisper Room is a browser chat app implementing the Signal Protocol (X3DH and Double Ratchet) from scratch. An attack mode demonstrates forward secrecy by stealing keys mid conversation. The protocol layer has [N] tests covering out of order delivery and tampering, and encrypts a message in [X] ms."
+> **Example:** "Whisper Room is a browser chat app implementing the Signal Protocol (X3DH and Double Ratchet) from scratch. The protocol layer has [N] tests covering out of order delivery and tampering, and encrypts a message in [X] ms."
 
 ## 1. Context and Problem
 
@@ -51,7 +51,7 @@ Whisper Room set out to answer three concrete questions by building the protocol
 >
 > **How:** Goals should be checkable ("two users exchange messages that the server cannot decrypt"), not vague ("make it secure"). Non goals show judgment and scope control, which is exactly what real engineering teams write in design docs.
 >
-> **Example non goals:** "Not production audited cryptography." "No multi device support in v1." "No message persistence; chats live in memory."
+> **Example non goals:** "No group chats in v1." "No multi device support in v1." "No message persistence; chats live in memory."
 
 ## 3. Requirements and Threat Model
 
@@ -154,7 +154,7 @@ sequenceDiagram
 ```
 whisper-room/
   packages/protocol/   [X3DH, ratchet, keys, events]
-  packages/client/     [React app, chat UI, attack mode]
+  packages/client/     [React app, neumorphic chat UI]
   packages/server/     [WebSocket relay, prekey store]
 ```
 
@@ -186,7 +186,6 @@ whisper-room/
 
 * [Metadata: the server knows who talks to whom, when, and message sizes]
 * [No identity verification UI yet, so a malicious server could swap keys (man in the middle) unless users compare safety numbers]
-* [Not independently audited; educational use only]
 
 > **What to add:** An honest review of your system against the threat model from section 3.
 >
@@ -201,7 +200,7 @@ whisper-room/
 | Edge cases | [Out of order, dropped, duplicate messages] | [N] | [All pass] |
 | Attack scenarios | [Key theft, tampered ciphertext, replayed message] | [N] | [All rejected or contained] |
 
-[Describe how you tested the attack mode and any test vectors you used.]
+[Describe how you tested the attack scenarios and any test vectors you used.]
 
 > **What to add:** Proof that it works, especially the security properties.
 >
