@@ -1,6 +1,6 @@
 # 🔐 Whisper Room
 
-> An end to end encrypted chat app built from scratch on the Signal Protocol (X3DH + Double Ratchet), with a live "glass box" panel that shows every key, every encryption step, and exactly what the server can and cannot see.
+> An end to end encrypted chat app built from scratch on the Signal Protocol (X3DH + Double Ratchet).
 
 [![CI](https://github.com/AryanThakur01/whisper-room/actions/workflows/ci.yml/badge.svg)](https://github.com/AryanThakur01/whisper-room/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/AryanThakur01/whisper-room)](LICENSE)
@@ -21,7 +21,7 @@
 
 ## Overview
 
-Every app says "messages are end to end encrypted" and moves on. Whisper Room makes it visible: chat on the left, live crypto internals on the right, plus an attack mode that demonstrates forward secrecy and self healing. See [docs/ideation.md](docs/ideation.md) for the full plan.
+Every app says "messages are end to end encrypted" and moves on. Whisper Room implements the Signal Protocol behind that promise from scratch, with an attack mode that demonstrates forward secrecy and self healing. See [docs/ideation.md](docs/ideation.md) for the full plan.
 
 ---
 
@@ -45,7 +45,7 @@ whisper-room/
   .github/     CI, issue and PR templates
   docs/        ideation, protocol notes, diagrams
   scripts/     setup.sh, run.sh
-  web/         React app (chat UI + glass box panel)
+  web/         React app (chat UI)
 ```
 
 ---
