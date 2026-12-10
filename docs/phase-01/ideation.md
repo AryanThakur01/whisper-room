@@ -25,7 +25,7 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 * **Symmetric ratchet:** every message gets a brand new key derived from the previous one, and old keys are deleted. Steal today's key and you still cannot read yesterday's messages (**forward secrecy**).
 * **DH ratchet:** every time the conversation switches direction, both sides mix in fresh Diffie Hellman keys. Steal a key and the attacker gets locked out again after the next reply (**self healing**, or post compromise security).
 
-**What the server sees:** who is talking to whom, when, and the size of each message. It never sees the content. That metadata gap is part of the story the demo tells.
+**What the server sees:** who is talking to whom, when, and the size of each message. It never sees the content.
 
 ## 3. Features
 
@@ -40,6 +40,7 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 9. Relay server that stores only public prekey bundles and forwards ciphertext.
 10. Keys and messages live in memory; closing the tab ends the chat.
 11. Neumorphic chat UI.
+12. Chats expire after a lifetime the host picks, up to a maximum set on the server (24 hours today, configurable later).
 
 ## 4. Architecture
 
@@ -69,7 +70,7 @@ The MVP builds a single chat, but the code is structured so these can be added l
 | Crypto primitives | libsodium.js (X25519, Ed25519, HKDF, AEAD) | Never write raw primitives myself; implement the protocol on top |
 | Protocol logic | TypeScript, written by me | This is the actual project |
 | Frontend | React + Vite | Fast to build the chat UI |
-| UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets the demo apart from a stock chat app |
+| UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets it apart from a stock chat app |
 | Relay server | Node.js + WebSocket | Dumb by design: stores bundles, forwards blobs |
 | Key storage | In memory | Keep scope tight |
 | Tests | Vitest | Round trip, out of order, tampering, replay and key compromise scenarios |
@@ -91,31 +92,31 @@ whisper-room/
 
 | Day | Focus | Done when |
 | :--- | :--- | :--- |
-| 1 | Learn: read the Signal X3DH and Double Ratchet specs, sketch the flow on paper | I can explain both on a whiteboard without notes |
+| 1 | Protocol design: key types, message formats and the handshake flow, based on the Signal X3DH and Double Ratchet specs | Design written in `docs/` |
 | 2 | Keys and X3DH in the protocol package | Alice and Bob derive the same shared secret in a test |
 | 3 | Double Ratchet | 100 messages round trip in a test, including out of order delivery |
 | 4 | Relay server + basic chat UI | Two browser tabs chat encrypted through the server |
 | 5 | Hardening: tampering, replay, reconnects, error handling | Security behaviour tests pass; a dropped connection recovers without losing the session |
 | 6 | Neumorphic UI polish + deploy | Live link works and the UI is finished |
-| 7 | Launch: README, demo video, X thread, LinkedIn post | Everything published |
+| 7 | Launch: README, launch video, X post, LinkedIn post | Everything published |
 
 **Buffer rule:** if Day 3 slips, cut UI polish first. Never cut the security behaviour tests.
 
 ## 6. Launch plan
 
-**Demo reel (45 to 60 seconds)**
+**Launch video (45 to 60 seconds)**
 
-1. Hook: "WhatsApp says your chats are encrypted. I built the same encryption from scratch."
+1. Opening: "Private chat from a link. No account, nothing stored, end to end encrypted."
 2. Alice and Bob chat in two browsers through the live relay.
 3. Cut to the relay's logs: it only ever holds ciphertext.
 4. Tease what's next: random stranger chats, then encrypted video calls.
 5. Close: "Open source, link in bio."
 
-**X thread:** one tweet per concept (prekeys, X3DH, ratchet, self healing), each with a diagram. The last tweet links the repo and the live demo.
+**X post:** the launch video with links to the live app and the repo.
 
-**GitHub README:** a GIF at the top, a plain words explainer, architecture diagram, and how to run locally.
+**GitHub README:** a GIF at the top, what Whisper Room is, the architecture diagram, and how to run locally.
 
-**LinkedIn (recruiter angle):** a short post on what I learned about security engineering, linking the demo. Pin the repo on GitHub and add it to my resume under projects.
+**LinkedIn:** a launch post linking the live app and the repo.
 
 ## 7. Risks and scope cuts
 
@@ -129,22 +130,17 @@ whisper-room/
 
 ## 8. Success criteria
 
-* Live demo link that a stranger can use with zero setup.
+* Live link that a new user can use with zero setup.
 * Two browsers chat end to end encrypted through the deployed relay.
 * Tests pass for handshake, ratchet, out of order delivery, tampering, replay, and key compromise.
-* README that a non developer can follow.
+* README with what it is, the architecture, and how to run it.
 * Launched on X, LinkedIn, and Instagram within 7 days.
 
-## 9. Open questions
-
-* Tagline for Whisper Room?
-* Do I post daily build in public updates during the week, or only launch at the end?
-
-## 10. Where the product is heading
+## 9. Where the product is heading
 
 The week one release is the foundation: private one to one encrypted chat. The product direction is private conversations with strangers, random text chats first and then video calls, built on the same protocol package and relay.
 
-### 10.1 Stranger Mode: talk to a random person, securely
+### 9.1 Stranger Mode: talk to a random person, securely
 
 Hit "Find someone" and Whisper Room pairs you with a random online user. The chat is end to end encrypted from the first message, so even the matchmaking server never sees what strangers say to each other.
 
@@ -165,7 +161,7 @@ Anonymous chat with strangers attracts abuse. Omegle shut down in 2023 largely b
 * **Age gate and rate limits:** 18+ only, cap on skips per minute, cooldown after reports.
 * **Reputation without identity:** anonymous tokens that let repeat offenders be blocked without tracking who anyone is.
 
-### 10.2 Video Chat: Omegle style, but private
+### 9.2 Video Chat: Omegle style, but private
 
 Extend Stranger Mode (and normal chats) to live video calls.
 
@@ -181,14 +177,14 @@ Extend Stranger Mode (and normal chats) to live video calls.
 * NAT traversal and TURN server costs grow fast with users.
 * Bandwidth and quality on Indian mobile networks.
 
-### 10.3 Other ideas for later
+### 9.3 Other ideas for later
 
 * **Group chats** using sender keys (how WhatsApp groups work).
 * **Disappearing messages** with a timer.
 * **Mobile app** built with React Native, reusing the protocol package.
 * **Multi device support:** the same account on phone and laptop, each device with its own keys.
 
-## 11. References
+## 10. References
 
 * [WhatsApp Encryption Overview: Technical White Paper by Meta (primary protocol reference)](https://scontent.xx.fbcdn.net/v/t39.8562-6/871795314_1758118625263288_7193349538318804642_n.pdf?_nc_cat=111&ccb=1-7&_nc_sid=e280be&_nc_ohc=sZizcwHQwrQQ7kNvwGcUqoZ&_nc_oc=Adqn7yHWpgsTGRLiMW3Jh6y3-QeyFjzvrTIGFgP1DX9GZSPRCRHEVeq0XfHiG4yD81A&_nc_zt=14&_nc_ht=scontent.xx&_nc_gid=I2caKN23q-LpxDKYdwd9sA&_nc_ss=7b389&oh=00_AQVmihOGO_MA5cAEfddDtAH4kmcgQ9sJiocLzLTDxinNDQ&oe=6B1EA7B6) (signed CDN link, expires around 13 Dec 2026; keep a local copy in `docs/`)
 * [Signal: The X3DH Key Agreement Protocol](https://signal.org/docs/specifications/x3dh/)

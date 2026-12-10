@@ -18,7 +18,7 @@
 | **My role** | Solo developer: design, protocol implementation, frontend, backend, launch |
 | **Timeline** | 9 Dec 2026 to 15 Dec 2026 (one week build) |
 | **Stack** | TypeScript, libsodium.js, React, Vite, TanStack Router, Tailwind CSS, Node.js, WebSocket, Vitest, GitHub Actions |
-| **Links** | [Repo](https://github.com/AryanThakur01/whisper-room) · [Demo video] · [Live demo] |
+| **Links** | [Repo](https://github.com/AryanThakur01/whisper-room) · [Launch video] · [Live app] |
 
 **TL;DR:** [3 to 4 sentences covering the problem, what you built, the hardest part, and the result.]
 
@@ -30,9 +30,9 @@
 
 ## 1. Context and Problem
 
-End to end encryption protects the daily conversations of billions of people on WhatsApp and Signal, yet to the person using it, it is a single line of grey text: "Messages are end to end encrypted." The keys, the handshake, and the ratchets that make that sentence true run silently on the phone. Users have to take the promise on trust, and even most developers have never seen the Signal Protocol work step by step. Specs and white papers explain it, but they are dense.
+Starting a private conversation online usually means handing over a phone number or creating an account first, and the conversation then lives on in someone's app or servers. For a quick private talk with someone, that is a lot to give up.
 
-Whisper Room set out to answer three concrete questions by building the protocol from scratch. What does the server actually see when two people chat? How can two people agree on a secret key when one of them is offline? And if an attacker steals a device's keys in the middle of a conversation, what can they read: the past, the future, or neither?
+Whisper Room removes all of that. One person opens the app and shares a link, the other opens it, and they are talking over end to end encryption built on the Signal Protocol. There is no account, the server only ever relays ciphertext, and nothing is stored: closing the tab ends the chat.
 
 ## 2. Goals and Non Goals
 
@@ -242,7 +242,7 @@ whisper-room/
 
 * [What works end to end]
 * [Test and performance headline numbers]
-* [Launch results: GitHub stars, demo views, feedback, if any]
+* [Launch results: GitHub stars, video views, feedback, if any]
 * [Screenshot or GIF of the final product]
 
 > **What to add:** The outcome, measured.
