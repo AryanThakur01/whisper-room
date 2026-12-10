@@ -29,13 +29,15 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
-| B10 | WebSocket relay; chat registry keyed by chat id and participant | R21, R23 | Must | M |
+| B37 | Postgres: managed database, migrations for `chats`, `participants`, `queued_messages` | R21 | Must | M |
+| B10 | WebSocket relay: live connections in memory, chat state in Postgres, keyed by chat id and participant | R21, R23 | Must | M |
 | B11 | Lifetime config (max, options, default) served to the client | R37 | Must | S |
-| B12 | Create chat: store the host's public bundle, set expiry from config, reject above max | R1, R32, R33 | Must | S |
-| B13 | Join chat: lock after the guest joins; "full" and "expired" responses | R4, R5 | Must | S |
-| B14 | Forward ciphertext, acknowledge, delete after delivery | R10, R22 | Must | S |
-| B15 | Presence: track Online and Offline per participant; hold up to 500 messages for an offline person until expiry | R24, R30 | Must | M |
-| B16 | Leave signal, expiry enforcement, delete chat on end | R25, R35, R36 | Must | S |
+| B12 | Create chat: store the host's public bundle and `expires_at`, from config, reject above max | R1, R32, R33 | Must | S |
+| B13 | Join chat: atomic lock in Postgres so only one guest wins; "full" and "expired" responses | R4, R5 | Must | S |
+| B14 | Forward ciphertext, acknowledge, delete the queued row on acknowledgement | R10, R22 | Must | S |
+| B15 | Presence: track Online and Offline per participant; hold up to 500 messages in Postgres for an offline person until expiry | R24, R30 | Must | M |
+| B16 | Leave signal, delete the chat when it ends | R25, R36 | Must | S |
+| B38 | Expiry job: every minute, delete expired chats and tell anyone still connected | R33, R35 | Must | S |
 | B17 | Rate limits and maximum frame size | R26, R27 | Must | S |
 
 ## 4. Client (`packages/client`)
@@ -68,7 +70,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
 | B31 | Security headers: strict CSP, HTTPS and WSS only | NFR Security | Must | S |
-| B32 | Deploy client (Vercel) and relay (Render or Fly.io) | | Must | M |
+| B32 | Deploy client (Vercel), relay (Render or Fly.io) and managed Postgres | | Must | M |
 | B33 | README: what it is, architecture, how to run | | Must | S |
 | B34 | Launch video, X post, LinkedIn post | | Must | S |
 
@@ -86,6 +88,6 @@ If time runs short, cut in this order: B28, B27, B26, then neumorphic polish in 
 
 | Priority | Tasks | Hours |
 | :--- | :--- | :--- |
-| Must | 33 | ~66 |
+| Must | 35 | ~70 |
 | Should | 3 | ~3 |
-| **Total** | **36** | **~69** |
+| **Total** | **38** | **~73** |

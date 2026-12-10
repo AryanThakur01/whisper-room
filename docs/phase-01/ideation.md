@@ -62,6 +62,7 @@ The MVP builds a single chat, but the code is structured so these can be added l
 * **Multiple chats per person:** every chat is its own session with its own id, keys and ratchet state. Nothing assumes one chat per tab or per user.
 * **Stranger matching:** the protocol and the relay don't care how two people were paired. Today a share link pairs them; later a matchmaking queue can create the same kind of chat between two strangers.
 * **Relay keyed by chat id:** the server routes messages by chat id and participant, not by a global user, so it can carry many chats at once.
+* **Lifetime stored per chat:** each chat has its own expiry time in Postgres. Longer or permanent chats are a server config change; the client would add encrypted local storage for keys.
 
 **Stack**
 
@@ -72,9 +73,10 @@ The MVP builds a single chat, but the code is structured so these can be added l
 | Frontend | React + Vite | Fast to build the chat UI |
 | UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets it apart from a stock chat app |
 | Relay server | Node.js + WebSocket | Dumb by design: stores bundles, forwards blobs |
-| Key storage | In memory | Keep scope tight |
+| Database | Postgres (managed: Neon, Supabase or Render) | Chat metadata, public bundles and held ciphertext survive restarts and deploys; lifetime is a column, so longer or permanent chats later need no migration |
+| Key storage (client) | In memory, in the tab | Keep scope tight |
 | Tests | Vitest | Round trip, out of order, tampering, replay and key compromise scenarios |
-| Hosting | Vercel (frontend) + Render or Fly.io (server) | Free tiers, live link for the launch |
+| Hosting | Vercel (frontend) + Render or Fly.io (server) + managed Postgres | Free tiers, live link for the launch |
 
 **Repo layout**
 
@@ -83,7 +85,7 @@ whisper-room/
   packages/
     protocol/      x3dh.ts, ratchet.ts, keys.ts, tests/
     client/        React app, neumorphic chat UI
-    server/        WebSocket relay, prekey store
+    server/        WebSocket relay, Postgres access, expiry job
   docs/            protocol notes, diagrams, launch assets
   README.md
 ```

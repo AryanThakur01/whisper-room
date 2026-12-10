@@ -97,8 +97,8 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 
 | ID | Requirement | Priority |
 | :--- | :--- | :--- |
-| R21 | Stores only: chat id, the host's public prekey bundle, and which connections belong to which chat | Must |
-| R22 | Forwards ciphertext between the two people in a chat and never stores it after delivery | Must |
+| R21 | Stores only, in Postgres: chat id, the host's public prekey bundle, created and expiry times, participants and their presence, and held ciphertext for an offline person. Live connections are tracked in memory | Must |
+| R22 | Forwards ciphertext between the two people in a chat and deletes it as soon as the recipient acknowledges it | Must |
 | R23 | Routes by chat id and participant, never by a global user (so multiple chats and stranger matching can be added later) | Must |
 | R24 | If a person goes offline, messages for them are held until they come back or the chat expires, up to 500 messages | Must |
 | R25 | Deletes everything about a chat as soon as it ends | Must |
@@ -119,7 +119,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | ID | Requirement | Priority |
 | :--- | :--- | :--- |
 | R32 | When starting a chat, the host picks its lifetime from the options the server offers. Today: 1, 6, 12 or 24 hours, default 24 hours | Must |
-| R33 | The lifetime counts from when the chat is created. The server sets the expiry time and enforces it, rejecting any request above its maximum | Must |
+| R33 | The lifetime counts from when the chat is created. The server sets the expiry time and enforces it, rejecting any request above its maximum. The expiry time is stored per chat, so longer or permanent lifetimes later need only a config change | Must |
 | R37 | The maximum lifetime, the options offered and the default are server configuration, not hard coded. The client fetches them from the server, so they can be changed or extended later without a client release | Must |
 | R34 | The join screen and the chat header show the time remaining; a notice appears when 5 minutes are left | Must |
 | R35 | At expiry the server closes both connections and deletes the chat; both tabs wipe keys and messages and show "This chat has expired" | Must |
@@ -140,7 +140,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | **Privacy** | The server never receives plaintext, private keys, display names or the link fingerprint. Server logs contain no message content or ciphertext |
 | **Security** | Strict Content Security Policy; HTTPS and WSS only; no third party scripts on the chat pages |
 | **Performance** | Encrypt + decrypt under 5 ms per message on a mid range laptop; message delivery under 300 ms (p95) on the deployed relay; handshake completes in under 1 second |
-| **Reliability** | A dropped connection that comes back before the chat expires resumes the same session without losing messages |
+| **Reliability** | A dropped connection that comes back before the chat expires resumes the same session without losing messages. Chats and held messages survive server restarts and deploys, because their state is in Postgres |
 | **Browser support** | Latest two versions of Chrome, Firefox, Safari and Edge, on desktop and mobile |
 | **Accessibility** | Text and controls meet WCAG AA contrast (neumorphism needs care here); visible focus states; fully usable by keyboard |
 | **Scalability** | Chat state is keyed by chat id so the relay can carry many simultaneous chats and later support multiple chats per person and stranger matching without a rewrite |
@@ -186,4 +186,5 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 
 * libsodium.js for cryptographic primitives.
 * Vercel for the frontend and Render or Fly.io for the relay (WebSocket support required).
+* Managed Postgres (Neon, Supabase or Render).
 * A domain with HTTPS.
