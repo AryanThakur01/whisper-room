@@ -38,7 +38,7 @@ Related: [Ideation doc](../phase-01/ideation.md) · [Phases](../phases.md)
 
 **Host**
 
-1. Opens the app, picks how long the chat lasts (1, 6, 12 or 24 hours today), and clicks **Start a chat**.
+1. Opens the app, enters a display name, picks how long the chat lasts (1, 6, 12 or 24 hours today), and clicks **Start a chat**.
 2. Gets a share link and copies it.
 3. Waits on the "Waiting for the other person to join" screen.
 4. Guest joins and the chat opens.
@@ -46,7 +46,7 @@ Related: [Ideation doc](../phase-01/ideation.md) · [Phases](../phases.md)
 **Guest**
 
 1. Opens the link and sees how long the chat has left.
-2. Clicks **Join chat**.
+2. Enters a display name and clicks **Join chat**.
 3. The handshake runs ("Securing the session") and the chat opens.
 
 **Ending**
@@ -110,7 +110,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | ID | Requirement | Priority |
 | :--- | :--- | :--- |
 | R28 | Neumorphic (soft UI) style across all screens | Must |
-| R29 | Screens: Home (with lifetime picker), Share link, Join, Chat, End chat confirmation, Chat ended, Chat expired, Link full, Link expired | Must |
+| R29 | Screens: Home (with lifetime picker), Share link, Join, Chat, End chat confirmation, Chat ended, Chat expired, Link full, Link expired, Verify popup | Must |
 | R30 | Reconnecting banner while the connection is down | Must |
 | R31 | Works on desktop and mobile browsers | Must |
 
@@ -125,11 +125,19 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | R35 | At expiry the server closes both connections and deletes the chat; both tabs wipe keys and messages and show "This chat has expired" | Must |
 | R36 | Closing or refreshing the tab tells the server the person left (`pagehide`), so the other person is told immediately | Must |
 
+### 5.7 Display names and verification
+
+| ID | Requirement | Priority |
+| :--- | :--- | :--- |
+| R38 | Each person enters a display name when starting or joining (up to 32 characters; "Guest" if left blank). Each sees the other's name in the chat header | Must |
+| R39 | Display names are exchanged end to end encrypted inside the chat; the server never sees them | Must |
+| R40 | A "Verify" button in the chat header opens a popup with a safety code computed from both identity keys. Both people see the same code and can compare it outside the app | Must |
+
 ## 6. Non functional requirements
 
 | Area | Requirement |
 | :--- | :--- |
-| **Privacy** | The server never receives plaintext, private keys or the link fingerprint. Server logs contain no message content or ciphertext |
+| **Privacy** | The server never receives plaintext, private keys, display names or the link fingerprint. Server logs contain no message content or ciphertext |
 | **Security** | Strict Content Security Policy; HTTPS and WSS only; no third party scripts on the chat pages |
 | **Performance** | Encrypt + decrypt under 5 ms per message on a mid range laptop; message delivery under 300 ms (p95) on the deployed relay; handshake completes in under 1 second |
 | **Reliability** | A dropped connection that comes back before the chat expires resumes the same session without losing messages |
@@ -179,8 +187,3 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 * libsodium.js for cryptographic primitives.
 * Vercel for the frontend and Render or Fly.io for the relay (WebSocket support required).
 * A domain with HTTPS.
-
-## 11. Open questions
-
-* Should the host be able to see the other person's display name, or are both always anonymous ("Guest")?
-* Do we show a key fingerprint (safety code) in the chat header for people who want to verify manually?
