@@ -34,7 +34,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 | B12 | Create chat: store the host's public bundle, set expiry from config, reject above max | R1, R32, R33 | Must | S |
 | B13 | Join chat: lock after the guest joins; "full" and "expired" responses | R4, R5 | Must | S |
 | B14 | Forward ciphertext, acknowledge, delete after delivery | R10, R22 | Must | S |
-| B15 | Reconnect: resume a participant; hold up to 500 messages until expiry | R24 | Must | M |
+| B15 | Presence: track Online and Offline per participant; hold up to 500 messages for an offline person until expiry | R24, R30 | Must | M |
 | B16 | Leave signal, expiry enforcement, delete chat on end | R25, R35, R36 | Must | S |
 | B17 | Rate limits and maximum frame size | R26, R27 | Must | S |
 
@@ -46,7 +46,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 | B19 | Start flow: lifetime picker, create chat, share link with fingerprint after `#` | R1, R2, R32 | Must | M |
 | B20 | Join flow: fingerprint check, X3DH, open chat | R3, R13 | Must | M |
 | B21 | Chat screen: send and receive, 4,000 character limit, "other person left" notice | R8, R9, R11 | Must | M |
-| B22 | Reconnect with banner; send leave on `pagehide` | R24, R30, R36 | Must | M |
+| B22 | Online and Offline status in the chat header; send leave on `pagehide` | R30, R36 | Must | M |
 | B23 | Time remaining, expired screen | R34, R35 | Must | S |
 | B24 | Error screens and notices: link full, link expired, key mismatch, message rejected | R17, R29 | Must | S |
 | B25 | Copy link with "Copied" confirmation | R6 | Must | S |

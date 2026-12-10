@@ -100,7 +100,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | R21 | Stores only: chat id, the host's public prekey bundle, and which connections belong to which chat | Must |
 | R22 | Forwards ciphertext between the two people in a chat and never stores it after delivery | Must |
 | R23 | Routes by chat id and participant, never by a global user (so multiple chats and stranger matching can be added later) | Must |
-| R24 | If a person's connection drops, they can reconnect at any time before the chat expires. Messages for them are held until then, up to 500 messages | Must |
+| R24 | If a person goes offline, messages for them are held until they come back or the chat expires, up to 500 messages | Must |
 | R25 | Deletes everything about a chat as soon as it ends | Must |
 | R26 | Rate limits chat creation and message sending per connection | Must |
 | R27 | Rejects frames above a maximum size | Must |
@@ -111,7 +111,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | :--- | :--- | :--- |
 | R28 | Neumorphic (soft UI) style across all screens | Must |
 | R29 | Screens: Home (with lifetime picker), Share link, Join, Chat, End chat confirmation, Chat ended, Chat expired, Link full, Link expired, Verify popup | Must |
-| R30 | Reconnecting banner while the connection is down | Must |
+| R30 | The chat header shows the other person as Online or Offline | Must |
 | R31 | Works on desktop and mobile browsers | Must |
 
 ### 5.6 Chat lifetime and exits
@@ -153,10 +153,10 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | Host closes the tab before the guest joins | Guest sees "This link has expired" |
 | Fingerprint in the link doesn't match the key from the server | Handshake stops; guest sees a warning that the chat could not be secured |
 | Either person refreshes the tab | Keys are gone, so the chat ends; the other person sees that they left |
-| Connection drops | Reconnecting banner; the session resumes whenever the connection comes back, as long as the chat hasn't expired |
-| Browser crashes or the device dies (no leave signal) | The other person sees "Reconnecting…" until they end the chat or it expires |
+| Connection drops | The other person sees them as Offline; when they come back they show as Online and held messages arrive |
+| Browser crashes or the device dies (no leave signal) | The other person sees them as Offline until they end the chat or it expires |
 | Chat reaches the end of its lifetime | Ends for both: "This chat has expired" |
-| A tab reconnects after the chat expired | "This chat has expired" |
+| A tab comes back online after the chat expired | "This chat has expired" |
 | Guest opens the link after the chat expired | "This link has expired" |
 | Message fails verification | Discarded; notice "A message failed verification and was discarded" |
 | Same link opened in a second tab by the host | Treated as a third person: "This chat is full" |

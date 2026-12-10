@@ -96,7 +96,7 @@ whisper-room/
 | 2 | Keys and X3DH in the protocol package | Alice and Bob derive the same shared secret in a test |
 | 3 | Double Ratchet | 100 messages round trip in a test, including out of order delivery |
 | 4 | Relay server + basic chat UI | Two browser tabs chat encrypted through the server |
-| 5 | Hardening: tampering, replay, reconnects, error handling | Security behaviour tests pass; a dropped connection recovers without losing the session |
+| 5 | Hardening: tampering, replay, online and offline status, error handling | Security behaviour tests pass; a person who goes offline and comes back gets their held messages |
 | 6 | Neumorphic UI polish + deploy | Live link works and the UI is finished |
 | 7 | Launch: README, launch video, X post, LinkedIn post | Everything published |
 
