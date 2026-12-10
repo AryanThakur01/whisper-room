@@ -148,7 +148,8 @@ Plaintext is padded to the next multiple of 256 bytes before encryption, so ciph
 
 * One WebSocket per tab. Every frame carries a `chatId`, so one connection can serve several chats later.
 * Live sockets are tracked in memory: `Map<chatId, { host?: Socket, guest?: Socket }>`.
-* `create` and `join` return a random 32 byte **participant token**. The server stores only its SHA-256. After a dropped connection, the tab sends `resume` with the token to reclaim its seat. Tokens live only in the tab's memory.
+* The **client generates** a random 32 byte **participant token** and sends it in `create` or `join`. The server stores only its SHA-256. After a dropped connection, the tab sends `resume` with the token to reclaim its seat. Tokens live only in the tab's memory.
+* Because the client already holds its token, a lost reply never locks anyone out (section 9.7).
 
 ### 9.2 Chat lifecycle
 
@@ -156,7 +157,7 @@ Plaintext is padded to the next multiple of 256 bytes before encryption, so ciph
 | :--- | :--- |
 | `create` | Check the lifetime against config; insert the chat (`expires_at`, host bundle) and the host participant |
 | `get_bundle` | Return the bundle and `expires_at` if the chat exists, hasn't expired and has no guest |
-| `join` | One transaction: lock the chat only if unlocked and unexpired, remove the OPK from the stored bundle, insert the guest participant, queue the first message for the host |
+| `join` | One transaction: insert the guest participant (the `(chat_id, role)` primary key allows only one guest; a chat is full when a guest row exists), remove the OPK from the stored bundle, queue the first message for the host |
 | `send` | Insert into `queued_messages` (reject if the recipient already has 500); reply `accepted`; push `deliver` if the recipient is online |
 | `ack` | Delete the queued row |
 | `resume` | Verify the token; deliver all queued rows for that person in order |
@@ -196,6 +197,30 @@ Environment variables; lifetime values are served by `GET /api/config` (R37).
 | `CLIENT_ORIGIN` | none (required) |
 | `DATABASE_URL` | none (required) |
 
+### 9.7 Lost replies (idempotent join)
+
+**The condition.** A request can succeed on the server while its reply is lost: the server commits, then the connection dies before the reply arrives. The client can't tell this apart from a failed request, so it must be safe to send the same request again.
+
+**`join`**
+
+* The guest's tab sends the same `join` frame again (same token, same envelope) after reconnecting, until it gets `joined` or an error.
+* If no guest row exists, the join runs normally.
+* If a guest row exists and `SHA-256(token)` matches it, this is the same guest retrying: reply `joined` again and don't queue the first message a second time.
+* If a guest row exists and the hash doesn't match, it's someone else: `CHAT_FULL`.
+
+| Connection dies | Server state | Retry result |
+| :--- | :--- | :--- |
+| Before commit | Transaction rolled back, nothing saved | Normal join succeeds |
+| After commit, before `joined` arrives | Guest row saved with this token's hash | Token matches: `joined` |
+| After `joined` arrives | Guest row saved | No retry; the tab uses `resume` |
+
+**`create`**
+
+* If `created` is lost, the host's tab sends `create` again and gets a new chat.
+* The first chat is left with no one holding its link; it does no harm and is deleted when it expires.
+
+**Test.** Commit a join, drop the reply, retry with the same token: the result is `joined`, with exactly one guest row and one queued first message.
+
 ## 10. Client
 
 ### 10.1 Session manager
@@ -214,6 +239,7 @@ Holds `Map<chatId, Session>` in memory, so multiple chats are possible later wit
 ### 10.2 Connection
 
 * One WebSocket; on close it retries with backoff (1, 2, 4, 8, then every 15 seconds) and sends `resume` for each session.
+* A `create` or `join` that was sent but never answered is sent again, unchanged, after reconnecting (section 9.7).
 * No reconnecting UI; the other side simply sees Offline.
 
 ### 10.3 Ending
