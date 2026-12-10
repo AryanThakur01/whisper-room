@@ -29,23 +29,17 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 
 ## 3. Features
 
-### Must have (core)
-
-* Two users (Alice and Bob) chatting in real time through a relay server.
-* X3DH handshake implemented by me.
-* Double Ratchet implemented by me, including out of order messages.
-* Server stores only public prekey bundles and forwards ciphertext.
-
-### Security behaviour (must hold, tested locally)
-
-* Tampered messages fail to decrypt and are rejected.
-* Replayed and duplicate messages are rejected.
-* Stolen current keys cannot decrypt past messages (forward secrecy), and the session heals after the next reply (self healing).
-
-### Stretch (only if time is left)
-
-* Safety number check: compare key fingerprints, like WhatsApp's QR code screen.
-* Group chat using sender keys.
+1. Start a chat: open the app, get a share link.
+2. Join a chat: open the link to connect with the person who shared it.
+3. One to one text chat in real time.
+4. X3DH handshake to set up the shared secret.
+5. Double Ratchet: a new key for every message, with old keys deleted.
+6. Out of order messages decrypt correctly.
+7. Tampered messages are rejected.
+8. Replayed and duplicate messages are rejected.
+9. Relay server that stores only public prekey bundles and forwards ciphertext.
+10. Keys and messages live in memory; closing the tab ends the chat.
+11. Neumorphic chat UI.
 
 ## 4. Architecture
 
@@ -60,6 +54,14 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
         All crypto happens here         Sees no content          All crypto happens here
 ```
 
+**Designed to grow**
+
+The MVP builds a single chat, but the code is structured so these can be added later without a rewrite:
+
+* **Multiple chats per person:** every chat is its own session with its own id, keys and ratchet state. Nothing assumes one chat per tab or per user.
+* **Stranger matching:** the protocol and the relay don't care how two people were paired. Today a share link pairs them; later a matchmaking queue can create the same kind of chat between two strangers.
+* **Relay keyed by chat id:** the server routes messages by chat id and participant, not by a global user, so it can carry many chats at once.
+
 **Stack**
 
 | Layer | Choice | Why |
@@ -69,7 +71,7 @@ He uploads only the *public* halves to the server as a "prekey bundle". Private 
 | Frontend | React + Vite | Fast to build the chat UI |
 | UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets the demo apart from a stock chat app |
 | Relay server | Node.js + WebSocket | Dumb by design: stores bundles, forwards blobs |
-| Key storage | In memory (IndexedDB as stretch) | Keep scope tight |
+| Key storage | In memory | Keep scope tight |
 | Tests | Vitest | Round trip, out of order, tampering, replay and key compromise scenarios |
 | Hosting | Vercel (frontend) + Render or Fly.io (server) | Free tiers, live link for the launch |
 
@@ -97,7 +99,7 @@ whisper-room/
 | 6 | Neumorphic UI polish + deploy | Live link works and the UI is finished |
 | 7 | Launch: README, demo video, X thread, LinkedIn post | Everything published |
 
-**Buffer rule:** if Day 3 slips, cut stretch features first, then UI polish. Never cut the security behaviour tests.
+**Buffer rule:** if Day 3 slips, cut UI polish first. Never cut the security behaviour tests.
 
 ## 6. Launch plan
 
