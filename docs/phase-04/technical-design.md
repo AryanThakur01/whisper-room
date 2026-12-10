@@ -36,7 +36,7 @@ flowchart LR
 | Server | Express (HTTP: `/api/config`, health check) and `ws` (WebSocket server on the same HTTP server), `zod` to validate every frame |
 | Database | Postgres 16, Drizzle ORM, `drizzle-kit` migrations |
 | Tests | Vitest (protocol, server), Playwright (end to end and theme screenshots) |
-| Hosting | Vercel (client), Render or Fly.io (server), managed Postgres |
+| Hosting | Vercel (client), Oracle Cloud Always Free VM (relay), Neon (Postgres) |
 
 ```
 whisper-room/
@@ -298,11 +298,31 @@ Full decision in [phase 3 theming](../phase-03/theming.md). Claymorphism ships f
 
 ## 14. Deployment
 
+Target cost: $0 per month (free tiers).
+
 | Piece | Where | Notes |
 | :--- | :--- | :--- |
-| Client | Vercel | Static build; security headers in `vercel.json` |
-| Server | Render or Fly.io | One instance for the MVP; migrations run on deploy |
-| Database | Managed Postgres | Holds only public keys, timestamps and short lived ciphertext |
+| Client | Vercel (Hobby, free) | Static build; security headers in `vercel.json` |
+| Relay | Oracle Cloud Always Free VM | Always on; one Node process; migrations run on deploy |
+| Database | Neon (free) | Region closest to the Oracle VM; holds only public keys, token hashes, timestamps and short lived ciphertext |
+
+**Relay VM setup**
+
+| Item | Choice |
+| :--- | :--- |
+| OS | Ubuntu LTS |
+| Process | Node 22 run by `systemd` (restart on failure, start on boot) |
+| HTTPS and WSS | Caddy as a reverse proxy in front of Node, with automatic certificates |
+| Domain | Needed for the certificate: a subdomain such as `relay.<domain>`, or a free dynamic DNS name |
+| Firewall | Only ports 80 and 443 open publicly (Oracle security list and the VM firewall); SSH by key only |
+| Updates | Unattended security upgrades enabled |
+| Deploys | GitHub Actions: build, copy to the VM over SSH, run migrations, restart the service |
+| Secrets | `DATABASE_URL` and config in an environment file readable only by the service user |
+
+**Things to watch**
+
+* Oracle may reclaim Always Free instances that stay nearly idle for long periods; check the current policy.
+* Neon's free tier suspends the database when idle; the first query after that takes about a second.
 
 A deploy closes every socket; tabs reconnect and `resume`, and chats continue because their state is in Postgres.
 

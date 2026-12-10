@@ -73,10 +73,10 @@ The MVP builds a single chat, but the code is structured so these can be added l
 | Frontend | React + Vite | Fast to build the chat UI |
 | UI style | Neumorphism (soft UI): raised and inset surfaces from paired light and dark shadows on one base colour | Soft, tactile look that sets it apart from a stock chat app |
 | Relay server | Node.js + WebSocket | Dumb by design: stores bundles, forwards blobs |
-| Database | Postgres (managed: Neon, Supabase or Render) | Chat metadata, public bundles and held ciphertext survive restarts and deploys; lifetime is a column, so longer or permanent chats later need no migration |
+| Database | Postgres on Neon (free tier) | Chat metadata, public bundles and held ciphertext survive restarts and deploys; lifetime is a column, so longer or permanent chats later need no migration |
 | Key storage (client) | In memory, in the tab | Keep scope tight |
 | Tests | Vitest | Round trip, out of order, tampering, replay and key compromise scenarios |
-| Hosting | Vercel (frontend) + Render or Fly.io (server) + managed Postgres | Free tiers, live link for the launch |
+| Hosting | Vercel (frontend) + Oracle Cloud Always Free VM (relay) + Neon (Postgres) | $0 per month; relay always on |
 
 **Repo layout**
 

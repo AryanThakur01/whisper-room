@@ -70,7 +70,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
 | B31 | Security headers: strict CSP, HTTPS and WSS only | NFR Security | Must | S |
-| B32 | Deploy client (Vercel), relay (Render or Fly.io) and managed Postgres | | Must | M |
+| B32 | Deploy client (Vercel), relay (Oracle Cloud VM with Caddy and systemd, deployed by GitHub Actions) and Neon Postgres | | Must | L |
 | B33 | README: what it is, architecture, how to run | | Must | S |
 | B34 | Launch video, X post, LinkedIn post | | Must | S |
 
@@ -88,6 +88,6 @@ If time runs short, cut in this order: B28, B27, B26, then neumorphic polish in 
 
 | Priority | Tasks | Hours |
 | :--- | :--- | :--- |
-| Must | 35 | ~70 |
+| Must | 35 | ~73 |
 | Should | 3 | ~3 |
-| **Total** | **38** | **~73** |
+| **Total** | **38** | **~76** |

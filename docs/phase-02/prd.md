@@ -185,6 +185,6 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 ## 10. Dependencies
 
 * libsodium.js for cryptographic primitives.
-* Vercel for the frontend and Render or Fly.io for the relay (WebSocket support required).
-* Managed Postgres (Neon, Supabase or Render).
+* Vercel for the frontend and an Oracle Cloud Always Free VM for the relay (WebSocket support required).
+* Neon for Postgres.
 * A domain with HTTPS.
