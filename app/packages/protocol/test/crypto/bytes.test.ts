@@ -18,6 +18,10 @@ describe("Bytes", () => {
     expect(Bytes.fromBase64Url(encoded)).toEqual(bytes);
   });
 
+  it("rejects invalid base64url", () => {
+    expect(() => Bytes.fromBase64Url("not base64!")).toThrow(CryptoError);
+  });
+
   it("round-trips hex", () => {
     const hex = "00ff10ab";
 

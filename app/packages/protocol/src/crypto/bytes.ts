@@ -37,7 +37,12 @@ export class Bytes {
 
   static fromBase64Url(text: string): Uint8Array {
     const variant = Sodium.lib.base64_variants.URLSAFE_NO_PADDING;
-    return Sodium.lib.from_base64(text, variant);
+
+    try {
+      return Sodium.lib.from_base64(text, variant);
+    } catch {
+      throw new CryptoError("Invalid base64url");
+    }
   }
 
   static toHex(bytes: Uint8Array): string {
@@ -48,7 +53,8 @@ export class Bytes {
     return Sodium.lib.from_hex(hex);
   }
 
+  /** Needs no libsodium, so it is safe for constants created at import time. */
   static fromUtf8(text: string): Uint8Array {
-    return Sodium.lib.from_string(text);
+    return new TextEncoder().encode(text);
   }
 }
