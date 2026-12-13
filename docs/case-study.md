@@ -153,9 +153,9 @@ sequenceDiagram
 
 ```
 whisper-room/
-  packages/protocol/   [X3DH, ratchet, keys, events]
-  packages/client/     [React app, neumorphic chat UI]
-  packages/server/     [WebSocket relay, prekey store]
+  app/apps/web/            [Vite + React app, chat UI and themes]
+  app/apps/server/         [Express + WebSocket relay, Postgres]
+  app/packages/protocol/   [X3DH, ratchet, keys, envelopes]
 ```
 
 **Highlight 1: [e.g. Handling out of order messages]**

@@ -1,0 +1,2 @@
+/** Wire protocol version, sent by the relay in `hello`. */
+export const PROTOCOL_VERSION = 1;

@@ -10,7 +10,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
-| B1 | pnpm workspace with `packages/protocol`, `packages/server`, `packages/client`; TypeScript, Vitest; CI runs tests and build | | Must | S |
+| B1 | Turborepo monorepo: `apps/web` (Vite + React), `apps/server` (Express + ws), `packages/protocol`; TypeScript, Vitest; CI runs typecheck, tests and build | | Must | S |
 
 ## 2. Protocol (`packages/protocol`)
 
@@ -25,7 +25,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 | B8 | Tamper and replay rejection | R17, R18 | Must | S |
 | B9 | Security tests: forward secrecy, self healing, key compromise | R14, R15 | Must | M |
 
-## 3. Relay server (`packages/server`)
+## 3. Relay server (`apps/server`)
 
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
@@ -40,7 +40,7 @@ Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD r
 | B38 | Expiry job: every minute, delete expired chats and tell anyone still connected | R33, R35 | Must | S |
 | B17 | Rate limits and maximum frame size | R26, R27 | Must | S |
 
-## 4. Client (`packages/client`)
+## 4. Client (`apps/web`)
 
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |

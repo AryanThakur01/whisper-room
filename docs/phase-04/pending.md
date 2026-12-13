@@ -10,4 +10,4 @@ Open items from phase 4. None of them blocks building: development runs locally,
 | **Relay domain** | Not chosen. Caddy needs a domain or subdomain for HTTPS and `wss://` | Before deploy (B32) |
 | **Production database** | Not created. Neon free tier, region nearest the relay (Mumbai, else Singapore). Local Postgres in Docker for development | Before deploy (B32) |
 | **Postgres timeouts** | Not in the technical design yet: `idle_in_transaction_session_timeout` 10 s, `lock_timeout` 3 s, `statement_timeout` 5 s; no network waits inside a transaction | When writing the database code (B37) |
-| **README** | Outdated: says neumorphism and shows a `web/` folder instead of `packages/` | Rewritten in phase 5 |
+| **README** | Outdated: says neumorphism and shows the old layout instead of `apps/` and `packages/` | Rewritten in phase 5 |

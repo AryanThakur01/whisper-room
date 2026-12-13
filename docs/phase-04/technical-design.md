@@ -23,14 +23,15 @@ flowchart LR
 | Component | Owns | Never has |
 | :--- | :--- | :--- |
 | `packages/protocol` | Key generation, X3DH, Double Ratchet, envelopes, safety code, wire message types | Network, storage or UI code |
-| `packages/client` | UI, themes, session manager, keys and messages in memory | Anything persisted except the theme preference |
-| `packages/server` | Chats, participants, queued ciphertext, presence, expiry, rate limits | Private keys, plaintext, display names, link fingerprints |
+| `apps/web` | UI, themes, session manager, keys and messages in memory | Anything persisted except the theme preference |
+| `apps/server` | Chats, participants, queued ciphertext, presence, expiry, rate limits | Private keys, plaintext, display names, link fingerprints |
 
 ## 2. Stack and repo layout
 
 | Layer | Choice |
 | :--- | :--- |
-| Language | TypeScript (strict), Node 22, pnpm 10 workspace |
+| Language | TypeScript (strict), Node 22 |
+| Monorepo | pnpm workspaces + Turborepo (task running and caching) |
 | Crypto | `libsodium-wrappers-sumo` |
 | Client | React, Vite, TanStack Router, Tailwind CSS |
 | Server | Express (HTTP: `/api/config`, health check) and `ws` (WebSocket server on the same HTTP server), `zod` to validate every frame |
@@ -40,14 +41,21 @@ flowchart LR
 
 ```
 whisper-room/
-  packages/
-    protocol/   src/{keys,x3dh,ratchet,envelope,safety-code,wire}.ts, test/
-    server/     src/{http,ws,chats,queue,presence,expiry,rate-limit,config,db}.ts, migrations/
-    client/     src/{routes,session,components,themes,styles}/
-  docs/
+  app/                     All code (Turborepo monorepo)
+    apps/
+      web/                 Vite + React + Tailwind: src/{routes,session,components,themes,styles}/
+      server/              Express + ws, built with tsup: src/{app,relay,chats,queue,presence,expiry,rate-limit,config,db}.ts, migrations/
+    packages/
+      protocol/            Signal Protocol, internal package: src/{keys,x3dh,ratchet,envelope,safety-code,wire}.ts, test/
+      typescript-config/   Shared tsconfig presets (base, node, react)
+    turbo.json
+  docs/                    Planning and design documents
+  README.md
 ```
 
-Backlog B1 moves CI, Dependabot and the README from the old `web/` folder to this layout.
+The top level holds only docs and repository files; every command runs from `app/`.
+
+`apps/web` and `apps/server` import `@whisper-room/protocol` directly from source: Vite compiles it for the web app, `tsx` runs it in development, and `tsup` bundles it into the server build.
 
 ## 3. Keys
 

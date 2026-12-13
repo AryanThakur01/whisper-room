@@ -1,0 +1,4 @@
+{
+  "extends": "@whisper-room/typescript-config/react.json",
+  "include": ["src", "test", "vite.config.ts"]
+}
