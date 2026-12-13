@@ -1,4 +1,4 @@
 {
   "extends": "@whisper-room/typescript-config/node.json",
-  "include": ["src", "test"]
+  "include": ["src", "test", "vitest.config.ts"]
 }

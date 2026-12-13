@@ -14,5 +14,8 @@
     "@types/node": "^26.6.12",
     "@whisper-room/typescript-config": "workspace:*",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "libsodium-wrappers-sumo": "^0.8.4"
   }
 }
