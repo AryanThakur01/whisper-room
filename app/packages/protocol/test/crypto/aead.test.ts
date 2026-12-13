@@ -52,4 +52,20 @@ describe("Aead (XChaCha20-Poly1305)", () => {
 
     expect(() => Aead.encrypt(shortKey, plaintext, associatedData)).toThrow(CryptoError);
   });
+
+  it("seals and opens with a caller-supplied nonce", () => {
+    const nonce = Bytes.random(Aead.NONCE_LENGTH);
+    const ciphertext = Aead.seal(key, nonce, plaintext, associatedData);
+
+    expect(ciphertext).toHaveLength(plaintext.length + Aead.TAG_LENGTH);
+    expect(Aead.open(key, nonce, ciphertext, associatedData)).toEqual(plaintext);
+  });
+
+  it("fails to open with a different nonce", () => {
+    const nonce = Bytes.random(Aead.NONCE_LENGTH);
+    const otherNonce = Bytes.random(Aead.NONCE_LENGTH);
+    const ciphertext = Aead.seal(key, nonce, plaintext, associatedData);
+
+    expect(() => Aead.open(key, otherNonce, ciphertext, associatedData)).toThrow(DecryptionError);
+  });
 });

@@ -4,3 +4,4 @@ export const PROTOCOL_VERSION = 1;
 export * from "./crypto";
 export * from "./keys";
 export * from "./x3dh";
+export * from "./ratchet";

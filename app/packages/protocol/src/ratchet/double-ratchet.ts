@@ -1,0 +1,115 @@
+import { Bytes, X25519KeyPair } from "../crypto";
+import type { InitiatorResult, ResponderResult } from "../x3dh";
+import { Chain } from "./chain";
+import { RatchetError } from "./errors";
+import { RatchetKdf } from "./kdf";
+import { MessageCipher } from "./message-cipher";
+import { MessageHeader } from "./message-header";
+import { RatchetState } from "./ratchet-state";
+
+/** One encrypted message: the clear header and the ciphertext. */
+export interface RatchetMessage {
+  header: MessageHeader;
+  ciphertext: Uint8Array;
+}
+
+/** One side of a chat's Double Ratchet session, started from the X3DH result. */
+export class DoubleRatchet {
+  private constructor(
+    private state: RatchetState,
+    private readonly sessionData: Uint8Array,
+  ) {}
+
+  /** Guest: starts sending at once, ratcheting against the host's signed prekey. */
+  static initiator({ sharedKey, associatedData, peerRatchetKey }: InitiatorResult): DoubleRatchet {
+    const sendingRatchet = X25519KeyPair.generate();
+    const dhOutput = sendingRatchet.agree(peerRatchetKey);
+    const root = RatchetKdf.rootStep(sharedKey, dhOutput);
+    const state = new RatchetState({
+      rootKey: root.rootKey,
+      sendingRatchet,
+      receivingRatchetKey: peerRatchetKey,
+      sendingChain: new Chain(root.chainKey),
+      receivingChain: null,
+      previousSendingLength: 0,
+    });
+
+    return new DoubleRatchet(state, associatedData);
+  }
+
+  /** Host: waits for the guest's first message, which triggers its first ratchet step. */
+  static responder({ sharedKey, associatedData, ratchetKeyPair }: ResponderResult): DoubleRatchet {
+    const state = new RatchetState({
+      rootKey: sharedKey,
+      sendingRatchet: ratchetKeyPair,
+      receivingRatchetKey: null,
+      sendingChain: null,
+      receivingChain: null,
+      previousSendingLength: 0,
+    });
+
+    return new DoubleRatchet(state, associatedData);
+  }
+
+  encrypt(plaintext: Uint8Array): RatchetMessage {
+    const { sendingChain, sendingRatchet, previousSendingLength } = this.state;
+    if (!sendingChain) throw new RatchetError("Cannot send before the first message arrives");
+
+    const header = new MessageHeader({
+      ratchetKey: sendingRatchet.publicKey,
+      previousChainLength: previousSendingLength,
+      messageNumber: sendingChain.length,
+    });
+    const messageKey = sendingChain.nextMessageKey();
+    const ciphertext = MessageCipher.encrypt(messageKey, plaintext, this.sessionData, header);
+
+    return { header, ciphertext };
+  }
+
+  /** Works on a copy of the state and keeps it only if the message decrypts. */
+  decrypt({ header, ciphertext }: RatchetMessage): Uint8Array {
+    const working = this.state.clone();
+    if (DoubleRatchet.isNewRatchetKey(working, header)) DoubleRatchet.ratchetStep(working, header);
+
+    const receivingChain = working.receivingChain;
+    if (!receivingChain) throw new RatchetError("No receiving chain for this ratchet key");
+    if (header.messageNumber !== receivingChain.length) {
+      const expected = receivingChain.length;
+      throw new RatchetError(`Expected message ${expected}, got ${header.messageNumber}`);
+    }
+
+    const messageKey = receivingChain.nextMessageKey();
+    const plaintext = MessageCipher.decrypt(messageKey, ciphertext, this.sessionData, header);
+    this.state = working;
+
+    return plaintext;
+  }
+
+  private static isNewRatchetKey(state: RatchetState, header: MessageHeader): boolean {
+    const current = state.receivingRatchetKey;
+    return current === null || !Bytes.equal(current, header.ratchetKey);
+  }
+
+  /** The DH ratchet: a new receiving chain from their key, then a new sending chain from ours. */
+  private static ratchetStep(state: RatchetState, header: MessageHeader): void {
+    const receivedSoFar = state.receivingChain?.length ?? header.previousChainLength;
+    if (receivedSoFar !== header.previousChainLength) {
+      throw new RatchetError("Messages from the previous chain are missing");
+    }
+
+    const theirKey = header.ratchetKey;
+    const receivingSecret = state.sendingRatchet.agree(theirKey);
+    const receiving = RatchetKdf.rootStep(state.rootKey, receivingSecret);
+
+    const sendingRatchet = X25519KeyPair.generate();
+    const sendingSecret = sendingRatchet.agree(theirKey);
+    const sending = RatchetKdf.rootStep(receiving.rootKey, sendingSecret);
+
+    state.previousSendingLength = state.sendingChain?.length ?? 0;
+    state.receivingRatchetKey = theirKey;
+    state.receivingChain = new Chain(receiving.chainKey);
+    state.sendingRatchet = sendingRatchet;
+    state.sendingChain = new Chain(sending.chainKey);
+    state.rootKey = sending.rootKey;
+  }
+}
