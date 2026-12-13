@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Bytes, DecryptionError, MessageHeader, RatchetError } from "../../src";
+import { Aead, Bytes, DecryptionError, MessageHeader, RatchetError } from "../../src";
 import { createSessionPair } from "./session-pair";
 
 const text = (value: string) => Bytes.fromUtf8(value);
@@ -92,5 +92,14 @@ describe("DoubleRatchet", () => {
     const forged = new MessageHeader({ ...ownMessage.header, ratchetKey: hostSignedPreKey });
 
     expect(() => guest.decrypt({ ...ownMessage, header: forged })).toThrow(RatchetError);
+  });
+
+  it("hides the message length within 256-byte blocks", () => {
+    const { guest } = createSessionPair();
+    const short = guest.encrypt(text("hi"));
+    const longer = guest.encrypt(text("a".repeat(200)));
+
+    expect(short.ciphertext).toHaveLength(256 + Aead.TAG_LENGTH);
+    expect(longer.ciphertext).toHaveLength(short.ciphertext.length);
   });
 });

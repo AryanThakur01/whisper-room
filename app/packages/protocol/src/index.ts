@@ -5,3 +5,4 @@ export * from "./crypto";
 export * from "./keys";
 export * from "./x3dh";
 export * from "./ratchet";
+export * from "./envelope";

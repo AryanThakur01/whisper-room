@@ -1,8 +1,9 @@
 import { Aead, Bytes } from "../crypto";
 import { RatchetKdf } from "./kdf";
 import type { MessageHeader } from "./message-header";
+import { Padding } from "./padding";
 
-/** Encrypts one message under its message key, binding the session AD and the header. */
+/** Encrypts one padded message under its message key, binding the session AD and the header. */
 export class MessageCipher {
   static encrypt(
     messageKey: Uint8Array,
@@ -13,7 +14,7 @@ export class MessageCipher {
     const { key, nonce } = RatchetKdf.messageSecrets(messageKey);
     const associatedData = Bytes.concat(sessionData, header.toBytes());
 
-    return Aead.seal(key, nonce, plaintext, associatedData);
+    return Aead.seal(key, nonce, Padding.pad(plaintext), associatedData);
   }
 
   static decrypt(
@@ -25,6 +26,7 @@ export class MessageCipher {
     const { key, nonce } = RatchetKdf.messageSecrets(messageKey);
     const associatedData = Bytes.concat(sessionData, header.toBytes());
 
-    return Aead.open(key, nonce, ciphertext, associatedData);
+    const padded = Aead.open(key, nonce, ciphertext, associatedData);
+    return Padding.unpad(padded);
   }
 }
