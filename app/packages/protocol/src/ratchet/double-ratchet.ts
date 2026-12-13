@@ -54,6 +54,11 @@ export class DoubleRatchet {
     return new DoubleRatchet(state, associatedData);
   }
 
+  /** An independent copy of this session; tests use it to model a stolen device. */
+  snapshot(): DoubleRatchet {
+    return new DoubleRatchet(this.state.clone(), this.sessionData);
+  }
+
   encrypt(plaintext: Uint8Array): RatchetMessage {
     const { sendingChain, sendingRatchet, previousSendingLength } = this.state;
     if (!sendingChain) throw new RatchetError("Cannot send before the first message arrives");
