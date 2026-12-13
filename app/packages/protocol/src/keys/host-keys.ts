@@ -12,7 +12,7 @@ export class HostKeys {
   private constructor(
     readonly identity: Ed25519KeyPair,
     readonly signedPreKey: SignedPreKey,
-    readonly oneTimePreKey: OneTimePreKey,
+    private oneTimeKey: OneTimePreKey | null,
   ) {}
 
   static generate(): HostKeys {
@@ -23,13 +23,26 @@ export class HostKeys {
     return new HostKeys(identity, signedPreKey, oneTimePreKey);
   }
 
+  get oneTimePreKey(): OneTimePreKey | null {
+    return this.oneTimeKey;
+  }
+
+  findOneTimePreKey(id: number): OneTimePreKey | null {
+    return this.oneTimeKey?.id === id ? this.oneTimeKey : null;
+  }
+
+  /** Called once a guest has used it; it must never serve a second handshake. */
+  deleteOneTimePreKey(): void {
+    this.oneTimeKey = null;
+  }
+
   get fingerprint(): string {
     return Fingerprint.of(this.identity.publicKey);
   }
 
   toBundle(): PreKeyBundle {
     const signedPreKey = this.signedPreKey.toPublic();
-    const oneTimePreKey = this.oneTimePreKey.toPublic();
+    const oneTimePreKey = this.oneTimeKey?.toPublic() ?? null;
 
     return new PreKeyBundle(this.identity.publicKey, signedPreKey, oneTimePreKey);
   }

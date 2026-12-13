@@ -5,12 +5,7 @@ import { Fingerprint } from "./fingerprint";
 import type { PublicOneTimePreKey } from "./one-time-pre-key";
 import { SignedPreKey, type PublicSignedPreKey } from "./signed-pre-key";
 
-/** Decodes a base64url key and checks its length. */
-const decodeKey = (text: string, length: number, label: string): Uint8Array => {
-  const bytes = Bytes.fromBase64Url(text);
-  Bytes.assertLength(bytes, length, label);
-  return bytes;
-};
+const decodeKey = Bytes.fromBase64UrlOfLength;
 
 /** The host's public keys, which a guest fetches to start the X3DH handshake. */
 export class PreKeyBundle {

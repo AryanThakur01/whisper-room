@@ -45,6 +45,13 @@ export class Bytes {
     }
   }
 
+  /** Decodes base64url and checks the result is exactly `length` bytes. */
+  static fromBase64UrlOfLength(text: string, length: number, label: string): Uint8Array {
+    const bytes = Bytes.fromBase64Url(text);
+    Bytes.assertLength(bytes, length, label);
+    return bytes;
+  }
+
   static toHex(bytes: Uint8Array): string {
     return Sodium.lib.to_hex(bytes);
   }
