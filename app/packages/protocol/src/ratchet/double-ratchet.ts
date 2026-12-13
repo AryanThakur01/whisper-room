@@ -6,6 +6,7 @@ import { RatchetKdf } from "./kdf";
 import { MessageCipher } from "./message-cipher";
 import { MessageHeader } from "./message-header";
 import { RatchetState } from "./ratchet-state";
+import { SkippedKeys } from "./skipped-keys";
 
 /** One encrypted message: the clear header and the ciphertext. */
 export interface RatchetMessage {
@@ -32,6 +33,7 @@ export class DoubleRatchet {
       sendingChain: new Chain(root.chainKey),
       receivingChain: null,
       previousSendingLength: 0,
+      skippedKeys: new SkippedKeys(),
     });
 
     return new DoubleRatchet(state, associatedData);
@@ -46,6 +48,7 @@ export class DoubleRatchet {
       sendingChain: null,
       receivingChain: null,
       previousSendingLength: 0,
+      skippedKeys: new SkippedKeys(),
     });
 
     return new DoubleRatchet(state, associatedData);
@@ -69,20 +72,30 @@ export class DoubleRatchet {
   /** Works on a copy of the state and keeps it only if the message decrypts. */
   decrypt({ header, ciphertext }: RatchetMessage): Uint8Array {
     const working = this.state.clone();
-    if (DoubleRatchet.isNewRatchetKey(working, header)) DoubleRatchet.ratchetStep(working, header);
-
-    const receivingChain = working.receivingChain;
-    if (!receivingChain) throw new RatchetError("No receiving chain for this ratchet key");
-    if (header.messageNumber !== receivingChain.length) {
-      const expected = receivingChain.length;
-      throw new RatchetError(`Expected message ${expected}, got ${header.messageNumber}`);
-    }
-
-    const messageKey = receivingChain.nextMessageKey();
+    const messageKey = DoubleRatchet.messageKeyFor(working, header);
     const plaintext = MessageCipher.decrypt(messageKey, ciphertext, this.sessionData, header);
     this.state = working;
 
     return plaintext;
+  }
+
+  /** Finds the key for a message: stored if it arrived late, otherwise from the chain. */
+  private static messageKeyFor(state: RatchetState, header: MessageHeader): Uint8Array {
+    const { ratchetKey, previousChainLength, messageNumber } = header;
+    const skipped = state.skippedKeys.take(ratchetKey, messageNumber);
+    if (skipped) return skipped;
+
+    if (DoubleRatchet.isNewRatchetKey(state, header)) {
+      state.skipReceivingTo(previousChainLength);
+      DoubleRatchet.ratchetStep(state, header);
+    }
+    state.skipReceivingTo(messageNumber);
+
+    const receivingChain = state.receivingChain;
+    if (!receivingChain) throw new RatchetError("No receiving chain for this ratchet key");
+    if (messageNumber < receivingChain.length) throw new RatchetError("Message already received");
+
+    return receivingChain.nextMessageKey();
   }
 
   private static isNewRatchetKey(state: RatchetState, header: MessageHeader): boolean {
@@ -92,11 +105,6 @@ export class DoubleRatchet {
 
   /** The DH ratchet: a new receiving chain from their key, then a new sending chain from ours. */
   private static ratchetStep(state: RatchetState, header: MessageHeader): void {
-    const receivedSoFar = state.receivingChain?.length ?? header.previousChainLength;
-    if (receivedSoFar !== header.previousChainLength) {
-      throw new RatchetError("Messages from the previous chain are missing");
-    }
-
     const theirKey = header.ratchetKey;
     const receivingSecret = state.sendingRatchet.agree(theirKey);
     const receiving = RatchetKdf.rootStep(state.rootKey, receivingSecret);

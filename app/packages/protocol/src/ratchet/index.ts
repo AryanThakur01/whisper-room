@@ -5,3 +5,4 @@ export { RatchetKdf } from "./kdf";
 export { MessageCipher } from "./message-cipher";
 export { MessageHeader, type MessageHeaderFields } from "./message-header";
 export { RatchetState, type RatchetStateFields } from "./ratchet-state";
+export { SkippedKeys } from "./skipped-keys";
