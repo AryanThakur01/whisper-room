@@ -1,0 +1,404 @@
+<title>How a Message Travels</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column that follows a single chat in time order; blue terms open a one-line popup */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --fg: #1b2230;
+  --muted: #5c6678;
+  --line: #d9dde5;
+  --term: #1d5fd6;
+  --term-bg: #e5eeff;
+  --crypto: #0f7a6c;
+  --keys: #a3530c;
+  --x3dh: #8a3fbf;
+  --ratchet: #2f5fd0;
+  --envelope: #b8326b;
+  --relay: #5c6678;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #191f29; --fg: #e4e8ef; --muted: #98a2b3; --line: #2c3442;
+    --term: #8db4ff; --term-bg: #1c2a45; --crypto: #4fd1bd; --keys: #f2a35e; --x3dh: #c99cf0;
+    --ratchet: #7fa3ff; --envelope: #f07aab; --relay: #98a2b3; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #191f29; --fg: #e4e8ef; --muted: #98a2b3; --line: #2c3442;
+  --term: #8db4ff; --term-bg: #1c2a45; --crypto: #4fd1bd; --keys: #f2a35e; --x3dh: #c99cf0;
+  --ratchet: #7fa3ff; --envelope: #f07aab; --relay: #98a2b3; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font: 15.5px/1.65 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+}
+main { max-width: 820px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(32px, 6vw, 46px); }
+h2 { font-size: 26px; }
+h3 { font-size: 19px; }
+p { margin: 0; max-width: 68ch; }
+code { font-family: var(--font-mono); font-size: 0.86em; }
+section { display: grid; gap: 18px; }
+.eyebrow { font: 600 12px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); font-size: 17px; }
+.note { color: var(--muted); font-size: 14px; }
+
+/* clickable terms */
+[data-t] {
+  color: var(--term); background: var(--term-bg); border-radius: 4px; padding: 0 3px;
+  text-decoration: none; cursor: pointer; font-weight: 500; white-space: nowrap;
+}
+[data-t]:hover, [data-t][aria-expanded="true"] { outline: 1.5px solid var(--term); }
+[data-t]:focus-visible { outline: 2px solid var(--term); outline-offset: 2px; }
+#pop {
+  position: fixed; z-index: 20; max-width: min(340px, calc(100vw - 32px));
+  background: var(--surface); color: var(--fg); border: 1.5px solid var(--term);
+  border-radius: 8px; padding: 10px 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  font-size: 14px; line-height: 1.5;
+}
+#pop b { display: block; font-family: var(--font-display); font-size: 15px; color: var(--term); margin-bottom: 2px; }
+
+/* cast */
+.cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.actor { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 4px; align-content: start; }
+.actor h3 { font-size: 17px; }
+.actor p { font-size: 14px; color: var(--muted); }
+@media (max-width: 620px) { .cast { grid-template-columns: 1fr; } }
+
+/* layer tags */
+.c-crypto { --c: var(--crypto); } .c-keys { --c: var(--keys); } .c-x3dh { --c: var(--x3dh); }
+.c-ratchet { --c: var(--ratchet); } .c-envelope { --c: var(--envelope); } .c-relay { --c: var(--relay); }
+.tag {
+  display: inline-block; font: 600 11px/1 var(--font-mono); letter-spacing: 0.04em; color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, transparent); border-radius: 4px; padding: 4px 6px; white-space: nowrap;
+}
+.layers { display: grid; gap: 6px; }
+.layers div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: baseline; }
+
+/* steps */
+.step { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 26px; }
+.step-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.num { font: 600 13px/1 var(--font-mono); color: var(--bg); background: var(--fg); border-radius: 50%; width: 28px; height: 28px; display: inline-grid; place-items: center; flex: none; }
+.where { font: 600 12px/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.flow { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.hop { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); align-items: start; }
+.hop:first-child { border-top: 0; }
+.hop .what { display: grid; gap: 2px; min-width: 0; }
+.hop code.call { font-weight: 600; color: var(--c); overflow-wrap: anywhere; }
+.hop .out { font-size: 14px; color: var(--muted); }
+.hop .out::before { content: "→ "; color: var(--fg); }
+.hop.sub { padding-left: 36px; background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.hop.sub .what { font-size: 14px; }
+@media (max-width: 520px) { .hop { grid-template-columns: 1fr; gap: 4px; } .hop.sub { padding-left: 22px; } }
+.sample { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0; font: 12.5px/1.6 var(--font-mono); }
+.sample .k { color: var(--envelope); }
+.sample .c { color: var(--muted); }
+.link-box { font: 13px/1.5 var(--font-mono); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; overflow-wrap: anywhere; }
+.link-box .hash { color: var(--keys); font-weight: 600; }
+
+/* key family */
+.keyflow-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.keyflow-wrap svg { display: block; min-width: 640px; width: 100%; height: auto; }
+svg text { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
+svg .lbl { fill: var(--muted); font-size: 11px; }
+svg .box { fill: var(--bg); stroke: var(--line); }
+svg .box.hot { stroke: var(--ratchet); stroke-width: 1.5; }
+svg .box.final { stroke: var(--crypto); stroke-width: 1.5; }
+svg .arrow { stroke: var(--muted); stroke-width: 1.2; fill: none; marker-end: url(#tip); }
+svg #tip path { fill: var(--muted); }
+
+/* what-ifs and glossary */
+.cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.case { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 4px; align-content: start; }
+.case h3 { font-size: 16px; }
+.case p { font-size: 14px; }
+@media (max-width: 620px) { .cases { grid-template-columns: 1fr; } }
+.glossary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; }
+.glossary div { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.glossary dt { font-weight: 600; color: var(--term); }
+.glossary dd { margin: 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 620px) { .glossary { grid-template-columns: 1fr; } }
+</style>
+
+<main>
+  <header style="display:grid;gap:12px">
+    <div class="eyebrow">Whisper Room · packages/protocol</div>
+    <h1>How a Message Travels</h1>
+    <p class="lede">One chat, from the moment Alice creates it to the moment Bob's “hi” appears on her screen. Tap any <a data-t="term">blue term</a> for a one-line meaning.</p>
+  </header>
+
+  <section>
+    <div class="eyebrow">The cast</div>
+    <div class="cast">
+      <div class="actor"><h3>Alice</h3><p>The <a data-t="host">host</a>. Creates the chat and shares the link.</p></div>
+      <div class="actor"><h3>The relay</h3><p>Our <a data-t="relay">server</a>. Passes messages along but can't read them.</p></div>
+      <div class="actor"><h3>Bob</h3><p>The <a data-t="guest">guest</a>. Opens the link and sends the first message.</p></div>
+    </div>
+    <p>The protocol package runs inside Alice's and Bob's browsers. It is split into <a data-t="layer">layers</a>, and each step below names the layer doing the work:</p>
+    <div class="layers">
+      <div><span class="tag c-keys">keys</span><span>Makes Alice's keys and the public <a data-t="bundle">bundle</a>.</span></div>
+      <div><span class="tag c-x3dh">x3dh</span><span>The <a data-t="x3dh">handshake</a> that gives both sides the same secret.</span></div>
+      <div><span class="tag c-ratchet">ratchet</span><span>Locks and unlocks each message with a new key.</span></div>
+      <div><span class="tag c-envelope">envelope</span><span>Turns a locked message into JSON for the wire, and back.</span></div>
+      <div><span class="tag c-crypto">crypto</span><span>The toolbox every layer uses, built on <a data-t="libsodium">libsodium</a>.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">The flow</div>
+    <h2>Six steps, in the order they happen</h2>
+
+    <div class="step">
+      <div class="step-head"><span class="num">1</span><h3>Alice creates a chat</h3><span class="where">Alice's device</span></div>
+      <p>Alice taps “New chat”. Her app makes three fresh <a data-t="keypair">key pairs</a>: an <a data-t="identity">identity key</a>, a <a data-t="spk">signed prekey</a> and a <a data-t="opk">one-time prekey</a>. The <a data-t="private">private</a> halves never leave her phone. The <a data-t="public">public</a> halves go to the relay as a <a data-t="bundle">bundle</a>.</p>
+      <div class="flow">
+        <div class="hop c-keys"><span class="tag c-keys">keys</span><div class="what"><code class="call">HostKeys.generate()</code><span class="out">Alice's three key pairs, kept on her phone</span></div></div>
+        <div class="hop sub c-crypto"><span class="tag c-crypto">crypto</span><div class="what"><span><code>Ed25519KeyPair.generate()</code> for the identity, <code>X25519KeyPair.generate()</code> for each prekey, then the identity key makes a <a data-t="signature">signature</a> over the signed prekey</span></div></div>
+        <div class="hop c-keys"><span class="tag c-keys">keys</span><div class="what"><code class="call">hostKeys.toBundle().toJSON()</code><span class="out">public keys as JSON, uploaded to the relay</span></div></div>
+        <div class="hop c-keys"><span class="tag c-keys">keys</span><div class="what"><code class="call">hostKeys.fingerprint</code><span class="out">a short <a data-t="fingerprint">fingerprint</a> that goes into the link</span></div></div>
+      </div>
+      <p>The link Alice sends Bob looks like this. Everything after <code>#</code> stays in the browser and is never sent to the relay.</p>
+      <div class="link-box">https://whisperroom.app/c/k7Qz2mPa<span class="hash">#Xf3a9Lq0VbM2rT8wYc1eHg</span></div>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="num">2</span><h3>Bob opens the link</h3><span class="where">Bob's device</span></div>
+      <p>Bob's app downloads Alice's bundle and first checks it against the fingerprint from the link. If the relay had swapped in its own keys, the check fails and the chat stops here. Then Bob runs the <a data-t="x3dh">X3DH</a> handshake: four <a data-t="dh">Diffie-Hellman</a> mixes between his keys and Alice's, squeezed through <a data-t="hkdf">HKDF</a> into one <a data-t="shared">shared key</a>.</p>
+      <div class="flow">
+        <div class="hop c-keys"><span class="tag c-keys">keys</span><div class="what"><code class="call">PreKeyBundle.fromJSON(json)</code><span class="out">Alice's bundle, with every key length checked</span></div></div>
+        <div class="hop c-x3dh"><span class="tag c-x3dh">x3dh</span><div class="what"><code class="call">X3dhInitiator.start(bundle, fingerprint)</code><span class="out">the shared key + an <a data-t="x3dhheader">X3DH header</a> for Alice</span></div></div>
+        <div class="hop sub c-keys"><span class="tag c-keys">keys</span><div class="what"><span><code>bundle.verify(fingerprint)</code>: does the identity key match the link, and does the signature on the prekey check out?</span></div></div>
+        <div class="hop sub c-crypto"><span class="tag c-crypto">crypto</span><div class="what"><span>Bob makes his own identity key and an <a data-t="ephemeral">ephemeral key</a>, runs four <code>agree()</code> calls, then <code>Hkdf.derive</code></span></div></div>
+        <div class="hop c-ratchet"><span class="tag c-ratchet">ratchet</span><div class="what"><code class="call">DoubleRatchet.initiator(result)</code><span class="out">Bob's <a data-t="ratchet">Double Ratchet</a> session, ready to send</span></div></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="num">3</span><h3>Bob sends “hi”</h3><span class="where">Bob's device</span></div>
+      <p>The ratchet's <a data-t="chain">chain key</a> steps forward once and gives a <a data-t="msgkey">message key</a> used only for “hi”. The text is <a data-t="padding">padded</a>, then locked with <a data-t="aead">AEAD</a>. The <a data-t="header">header</a> is sent in the clear but tied to the <a data-t="ciphertext">ciphertext</a> as <a data-t="ad">associated data</a>, so nobody can change it unnoticed.</p>
+      <div class="flow">
+        <div class="hop c-ratchet"><span class="tag c-ratchet">ratchet</span><div class="what"><code class="call">session.encrypt(Bytes.fromUtf8("hi"))</code><span class="out"><code>{ header, ciphertext }</code></span></div></div>
+        <div class="hop sub c-ratchet"><span class="tag c-ratchet">ratchet</span><div class="what"><span><code>Chain.nextMessageKey()</code> uses <a data-t="hmac">HMAC</a> to get the message key, then <code>RatchetKdf.messageSecrets</code> turns it into a cipher key and a <a data-t="nonce">nonce</a></span></div></div>
+        <div class="hop sub c-crypto"><span class="tag c-crypto">crypto</span><div class="what"><span><code>Padding.pad</code> to 256 bytes, then <code>Aead.seal</code> with <a data-t="xchacha">XChaCha20-Poly1305</a></span></div></div>
+        <div class="hop c-envelope"><span class="tag c-envelope">envelope</span><div class="what"><code class="call">new Envelope(message, result.header)</code><span class="out">the outer box; the first message also carries the X3DH header</span></div></div>
+        <div class="hop c-envelope"><span class="tag c-envelope">envelope</span><div class="what"><code class="call">JSON.stringify(envelope)</code><span class="out">text ready to send, keys in <a data-t="base64url">base64url</a></span></div></div>
+      </div>
+      <p>This is what leaves Bob's phone:</p>
+<pre class="sample">{
+  <span class="k">"header"</span>: { "dh": "q9Rm…Lw", "pn": 0, "n": 0 },   <span class="c">// Bob's ratchet key, counters</span>
+  <span class="k">"ciphertext"</span>: "Tz8vK1…Q2",                       <span class="c">// 272 bytes: 256 padded + 16 tag</span>
+  <span class="k">"x3dh"</span>: {                                         <span class="c">// first message only</span>
+    "identityKey": "Hn4c…aA", "ephemeralKey": "p0Wd…9s",
+    "signedPreKeyId": 1, "oneTimePreKeyId": 1
+  }
+}</pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="num">4</span><h3>The relay passes it on</h3><span class="where">server</span></div>
+      <p>The relay stores the JSON and forwards it to Alice. It has no keys, so “hi” is unreadable to it. It does see <a data-t="metadata">metadata</a>: that Bob wrote to Alice, when, and that the message fits in one 256-byte block.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="num">5</span><h3>Alice reads “hi”</h3><span class="where">Alice's device</span></div>
+      <p>Alice's app unpacks the envelope, repeats the four mixes from her side using the X3DH header, and gets the same shared key Bob got. It deletes the one-time prekey so the handshake can't be reused. Then it decrypts on a <a data-t="copy">working copy</a> of the session.</p>
+      <div class="flow">
+        <div class="hop c-envelope"><span class="tag c-envelope">envelope</span><div class="what"><code class="call">Envelope.fromJSON(json)</code><span class="out">the message + the X3DH header</span></div></div>
+        <div class="hop c-x3dh"><span class="tag c-x3dh">x3dh</span><div class="what"><code class="call">X3dhResponder.accept(hostKeys, envelope.x3dh)</code><span class="out">the same shared key; one-time prekey deleted</span></div></div>
+        <div class="hop c-ratchet"><span class="tag c-ratchet">ratchet</span><div class="what"><code class="call">DoubleRatchet.responder(result)</code><span class="out">Alice's session</span></div></div>
+        <div class="hop c-ratchet"><span class="tag c-ratchet">ratchet</span><div class="what"><code class="call">session.decrypt(envelope.message)</code><span class="out">“hi” on Alice's screen</span></div></div>
+        <div class="hop sub c-ratchet"><span class="tag c-ratchet">ratchet</span><div class="what"><span>Bob's <a data-t="ratchetkey">ratchet key</a> is new, so a <a data-t="dhstep">DH ratchet step</a> runs, giving Alice a fresh receiving chain and sending chain</span></div></div>
+        <div class="hop sub c-crypto"><span class="tag c-crypto">crypto</span><div class="what"><span><code>Aead.open</code> checks nothing was changed, then <code>Padding.unpad</code>. If anything fails, the copy is thrown away</span></div></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="num">6</span><h3>Every message after that</h3><span class="where">both devices</span></div>
+      <p>No more handshake. Sending is <code>session.encrypt</code> then <code>new Envelope</code>; receiving is <code>Envelope.fromJSON</code> then <code>session.decrypt</code>. Each message steps the chain forward, which gives <a data-t="fs">forward secrecy</a>. Each time the turn passes from one person to the other, a new DH ratchet step mixes in fresh randomness, which gives <a data-t="heal">self-healing</a>.</p>
+      <div class="flow">
+        <div class="hop c-ratchet"><span class="tag c-ratchet">out</span><div class="what"><span><code>session.encrypt</code> → <code>new Envelope(message)</code> → <code>JSON.stringify</code> → relay</span></div></div>
+        <div class="hop c-ratchet"><span class="tag c-ratchet">in</span><div class="what"><span>relay → <code>Envelope.fromJSON</code> → <code>session.decrypt</code> → screen</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Inside the ratchet</div>
+    <h2>One shared key becomes a key per message</h2>
+    <div class="keyflow-wrap">
+      <svg viewBox="0 0 760 250" role="img" aria-label="Shared key to root key and chain key, chain key to message key and next chain key, message key to cipher key and nonce">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+        <rect class="box" x="10" y="100" width="120" height="44" rx="6"/>
+        <text x="70" y="127" text-anchor="middle">shared key</text>
+        <text class="lbl" x="70" y="164" text-anchor="middle">from X3DH</text>
+        <path class="arrow" d="M130,122 L188,122"/>
+        <text class="lbl" x="160" y="112" text-anchor="middle">HKDF</text>
+        <path class="arrow" d="M190,122 L190,62 L193,62"/>
+        <path class="arrow" d="M190,122 L190,182 L193,182"/>
+        <rect class="box" x="195" y="40" width="120" height="44" rx="6"/>
+        <text x="255" y="67" text-anchor="middle">root key</text>
+        <text class="lbl" x="255" y="30" text-anchor="middle">used at the next turn change</text>
+        <rect class="box hot" x="195" y="160" width="120" height="44" rx="6"/>
+        <text x="255" y="187" text-anchor="middle">chain key</text>
+        <path class="arrow" d="M315,182 L386,182"/>
+        <text class="lbl" x="350" y="172" text-anchor="middle">HMAC</text>
+        <path class="arrow" d="M350,182 L350,82 L386,82"/>
+        <rect class="box hot" x="390" y="160" width="130" height="44" rx="6"/>
+        <text x="455" y="187" text-anchor="middle">message key</text>
+        <rect class="box" x="390" y="60" width="130" height="44" rx="6"/>
+        <text x="455" y="87" text-anchor="middle">next chain key</text>
+        <text class="lbl" x="455" y="50" text-anchor="middle">for the next message</text>
+        <path class="arrow" d="M520,182 L568,182"/>
+        <text class="lbl" x="545" y="172" text-anchor="middle">HKDF</text>
+        <path class="arrow" d="M570,182 L570,155 L583,155"/>
+        <path class="arrow" d="M570,182 L570,210 L583,210"/>
+        <rect class="box final" x="585" y="135" width="160" height="40" rx="6"/>
+        <text x="665" y="160" text-anchor="middle">cipher key (32 B)</text>
+        <rect class="box final" x="585" y="190" width="160" height="40" rx="6"/>
+        <text x="665" y="215" text-anchor="middle">nonce (24 B)</text>
+        <text class="lbl" x="665" y="120" text-anchor="middle">→ lock / unlock one message</text>
+      </svg>
+    </div>
+    <p class="note">The message key is deleted after use, and the chain only moves forward. Stealing today's chain key doesn't give back yesterday's message keys.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">What if…</div>
+    <h2>The same flow under attack</h2>
+    <div class="cases">
+      <div class="case"><h3>The relay swaps Alice's keys</h3><p>Bob's <code>bundle.verify</code> sees the fingerprint doesn't match the link and stops at step 2.</p></div>
+      <div class="case"><h3>Someone changes one byte</h3><p><code>Aead.open</code> fails. Alice's session is untouched because only the working copy was used.</p></div>
+      <div class="case"><h3>The relay sends “hi” twice</h3><p>That message key was already used and deleted, so the second copy is a <a data-t="replay">replay</a> and gets rejected.</p></div>
+      <div class="case"><h3>Messages arrive out of order</h3><p>The ratchet stores <a data-t="skipped">skipped keys</a> for the missing ones, up to 1,000, and uses each once.</p></div>
+      <div class="case"><h3>Bob's phone is stolen later</h3><p>Old messages stay locked: their keys were deleted. That is forward secrecy.</p></div>
+      <div class="case"><h3>A thief copies Bob's session</h3><p>The thief can read along only until the turn changes and back. Then fresh randomness locks them out.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Glossary</div>
+    <h2>Every term in one line</h2>
+    <dl class="glossary" id="glossary"></dl>
+  </section>
+</main>
+
+<div id="pop" role="dialog" aria-live="polite" hidden><b id="pop-title"></b><span id="pop-body"></span></div>
+
+<script>
+const TERMS = {
+  term: ["Blue term", "Tap any of these for a one-line meaning; tap elsewhere or press Esc to close."],
+  host: ["Host", "The person who creates a chat and shares its link."],
+  guest: ["Guest", "The person who opens the link and joins the chat."],
+  relay: ["Relay", "Our server: stores public keys and passes encrypted messages along, without being able to read them."],
+  layer: ["Layer", "One folder of the package with one job; it only calls the layers below it."],
+  libsodium: ["libsodium", "A widely audited crypto library (compiled to WebAssembly) that does the actual maths."],
+  keypair: ["Key pair", "Two linked keys: a public one you can share and a private one you never show anyone."],
+  public: ["Public key", "The half of a key pair that is safe to share; others use it to talk to you."],
+  private: ["Private key", "The secret half of a key pair; it never leaves the device."],
+  identity: ["Identity key", "The long-term key that says “this is Alice” for this chat; it signs her other keys."],
+  prekey: ["Prekey", "A key Alice publishes in advance so Bob can start a chat while she's offline."],
+  spk: ["Signed prekey", "A prekey signed by Alice's identity key, so Bob can tell the relay didn't fake it."],
+  opk: ["One-time prekey", "A prekey that is deleted after one use, so a handshake can never be replayed."],
+  bundle: ["Bundle", "Alice's public identity key and prekeys, packaged together for Bob to download."],
+  signature: ["Signature", "Proof made with a private key that a piece of data came from its owner and wasn't changed."],
+  fingerprint: ["Fingerprint", "A short code made from Alice's identity key (SHA-256, first 16 bytes) that Bob checks the bundle against."],
+  base64url: ["base64url", "A way to write raw bytes as URL-safe text, so keys fit in JSON and links."],
+  dh: ["Diffie-Hellman (DH)", "Two people mix their own private key with the other's public key and both get the same secret."],
+  x3dh: ["X3DH", "Signal's handshake: four DH mixes that give Bob and Alice one shared key, even if Alice is offline."],
+  ephemeral: ["Ephemeral key", "A throwaway key Bob makes for this one handshake and then forgets."],
+  shared: ["Shared key", "The secret both sides end up with after X3DH; it is never sent over the network."],
+  hkdf: ["HKDF", "A recipe that turns raw secret material into clean keys of the length you need."],
+  hmac: ["HMAC", "A keyed hash; here it steps a chain key forward and produces message keys."],
+  x3dhheader: ["X3DH header", "The public info Bob sends with his first message so Alice can repeat the handshake."],
+  ratchet: ["Double Ratchet", "Signal's system that gives every message a new key and keeps refreshing keys as the chat goes on."],
+  ratchetkey: ["Ratchet key", "A key pair each side swaps out every time the turn changes; its public half rides in the header."],
+  dhstep: ["DH ratchet step", "When the turn changes, a new DH mix creates brand-new chains, adding fresh randomness."],
+  root: ["Root key", "The master key of a session; each DH ratchet step derives new chains from it."],
+  chain: ["Chain key", "A key that steps forward once per message and produces that message's key."],
+  msgkey: ["Message key", "A key used for exactly one message and then deleted."],
+  padding: ["Padding", "Extra bytes added so every message is a multiple of 256 bytes, hiding its exact length."],
+  aead: ["AEAD", "Encryption that also detects tampering: change one bit and decryption fails."],
+  xchacha: ["XChaCha20-Poly1305", "The AEAD cipher we use; fast in browsers and safe with random-looking nonces."],
+  nonce: ["Nonce", "A “number used once” that goes with a key; reusing one would break the encryption."],
+  header: ["Header", "Readable info on each message: sender's ratchet key and two counters, so the receiver finds the right key."],
+  ciphertext: ["Ciphertext", "The locked, unreadable form of a message."],
+  ad: ["Associated data", "Data that isn't encrypted but is checked by AEAD, so changing it makes decryption fail."],
+  metadata: ["Metadata", "Facts about a message (who, when, roughly how big) rather than its content."],
+  copy: ["Working copy", "Decryption runs on a clone of the session; it replaces the real one only if the message checks out."],
+  fs: ["Forward secrecy", "Stealing today's keys can't unlock past messages, because their keys are already gone."],
+  heal: ["Self-healing", "After a key theft, the next turn change mixes in fresh randomness and locks the thief out."],
+  replay: ["Replay", "Sending an old message again to trick the receiver into accepting it twice."],
+  skipped: ["Skipped keys", "Keys saved for messages that haven't arrived yet, so late messages can still be read."],
+};
+
+const pop = document.getElementById("pop");
+const popTitle = document.getElementById("pop-title");
+const popBody = document.getElementById("pop-body");
+let openTerm = null;
+
+function closePop() {
+  pop.hidden = true;
+  if (openTerm) openTerm.setAttribute("aria-expanded", "false");
+  openTerm = null;
+}
+
+function placePop(el) {
+  const r = el.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight, gap = 8;
+  const left = Math.min(Math.max(16, r.left), window.innerWidth - w - 16);
+  const below = r.bottom + gap + h < window.innerHeight;
+  pop.style.left = left + "px";
+  pop.style.top = (below ? r.bottom + gap : r.top - h - gap) + "px";
+}
+
+function openPop(el) {
+  const entry = TERMS[el.dataset.t];
+  if (!entry) return;
+  if (openTerm === el) { closePop(); return; }
+  closePop();
+  popTitle.textContent = entry[0];
+  popBody.textContent = entry[1];
+  pop.hidden = false;
+  placePop(el);
+  el.setAttribute("aria-expanded", "true");
+  openTerm = el;
+}
+
+document.querySelectorAll("[data-t]").forEach((el) => {
+  el.setAttribute("role", "button");
+  el.setAttribute("tabindex", "0");
+  el.setAttribute("aria-expanded", "false");
+});
+
+document.addEventListener("click", (e) => {
+  const term = e.target.closest("[data-t]");
+  if (term) { e.preventDefault(); openPop(term); }
+  else if (!e.target.closest("#pop")) closePop();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closePop();
+  const term = e.target.closest && e.target.closest("[data-t]");
+  if (term && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPop(term); }
+});
+window.addEventListener("scroll", () => openTerm && placePop(openTerm), { passive: true });
+window.addEventListener("resize", () => openTerm && placePop(openTerm));
+
+const glossary = document.getElementById("glossary");
+Object.entries(TERMS).filter(([key]) => key !== "term").forEach(([, [name, text]]) => {
+  const row = document.createElement("div");
+  row.innerHTML = "<dt></dt><dd></dd>";
+  row.firstChild.textContent = name;
+  row.lastChild.textContent = text;
+  glossary.appendChild(row);
+});
+</script>
