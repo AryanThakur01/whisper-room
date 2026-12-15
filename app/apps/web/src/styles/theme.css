@@ -1,0 +1,123 @@
+/* Maps theme-neutral tokens to Tailwind utilities; themes only set the values. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-disabled: var(--surface-disabled);
+  --color-tint-lavender: var(--tint-lavender);
+  --color-tint-mint: var(--tint-mint);
+  --color-tint-peach: var(--tint-peach);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-disabled: var(--ink-disabled);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-online: var(--online);
+  --color-offline: var(--offline);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+  --color-blob-1: var(--blob-1);
+  --color-blob-2: var(--blob-2);
+  --color-blob-3: var(--blob-3);
+
+  --shadow-raised: var(--elevation-raised);
+  --shadow-raised-sm: var(--elevation-raised-sm);
+  --shadow-raised-xs: var(--elevation-raised-xs);
+  --shadow-hover: var(--elevation-hover);
+  --shadow-solid: var(--elevation-solid);
+  --shadow-solid-hover: var(--elevation-solid-hover);
+  --shadow-solid-pressed: var(--elevation-solid-pressed);
+  --shadow-sunken: var(--elevation-sunken);
+
+  --radius-card: var(--corner-card);
+  --radius-tile: var(--corner-tile);
+  --radius-control: var(--corner-control);
+  --radius-bubble: var(--corner-bubble);
+
+  --font-sans: var(--typeface-sans);
+  --font-mono: var(--typeface-mono);
+}
+
+/* Type scale shared by every theme; the Text component is the only consumer. */
+@theme {
+  --text-display: 3rem;
+  --text-display--line-height: 3.5rem;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
+  --text-display-sm: 2rem;
+  --text-display-sm--line-height: 2.375rem;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-display-sm--font-weight: 700;
+  --text-headline: 2.25rem;
+  --text-headline--line-height: 2.75rem;
+  --text-headline--letter-spacing: -0.015em;
+  --text-headline--font-weight: 700;
+  --text-headline-sm: 1.75rem;
+  --text-headline-sm--line-height: 2.125rem;
+  --text-headline-sm--letter-spacing: -0.015em;
+  --text-headline-sm--font-weight: 700;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 700;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 700;
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.625rem;
+  --text-body-lg--font-weight: 500;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-body--font-weight: 500;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-body-sm--font-weight: 500;
+  --text-label-lg: 1rem;
+  --text-label-lg--line-height: 1.375rem;
+  --text-label-lg--font-weight: 700;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 700;
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.01em;
+  --text-label-sm--font-weight: 700;
+  --text-code: 0.9375rem;
+  --text-code--line-height: 1.25rem;
+  --text-code--letter-spacing: 0.04em;
+  --text-code--font-weight: 600;
+  --text-code-sm: 0.8125rem;
+  --text-code-sm--line-height: 1.125rem;
+  --text-code-sm--letter-spacing: 0.02em;
+  --text-code-sm--font-weight: 500;
+
+  --ease-clay: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-slide: cubic-bezier(0.25, 1, 0.5, 1);
+  --animate-bounce-dot: bounce-dot 1.4s ease-in-out infinite;
+
+  @keyframes bounce-dot {
+    0%,
+    80%,
+    100% {
+      transform: translateY(0);
+    }
+    40% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+@utility clay-motion {
+  transition-property: transform, box-shadow, background-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-clay);
+}

@@ -1,0 +1,61 @@
+import type { ComponentProps } from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/cn";
+
+const buttonVariants = cva(
+  [
+    "focus-ring clay-motion inline-flex shrink-0 cursor-pointer items-center justify-center gap-2",
+    "whitespace-nowrap rounded-control select-none [&_svg]:size-5 [&_svg]:shrink-0",
+    "disabled:pointer-events-none disabled:bg-surface-disabled disabled:text-ink-disabled disabled:shadow-none",
+  ],
+  {
+    variants: {
+      variant: {
+        primary: [
+          "bg-accent text-on-accent shadow-solid",
+          "hover:shadow-solid-hover",
+          "active:scale-(--motion-press) active:shadow-solid-pressed",
+        ],
+        danger: [
+          "bg-danger text-on-danger shadow-solid",
+          "hover:shadow-solid-hover",
+          "active:scale-(--motion-press) active:shadow-solid-pressed",
+        ],
+        secondary: [
+          "bg-surface text-ink shadow-raised-sm",
+          "hover:shadow-hover",
+          "active:scale-(--motion-press)",
+        ],
+        ghost: "text-ink-muted hover:bg-surface-muted hover:text-ink active:scale-(--motion-press)",
+      },
+      size: {
+        sm: "h-10 px-4 text-label",
+        md: "h-12 px-6 text-label-lg",
+        lg: "h-14 px-8 text-label-lg",
+        icon: "size-12",
+      },
+      fullWidth: {
+        true: "w-full",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+    },
+  },
+);
+
+type ButtonProps = ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+  };
+
+/** Clay button; with `asChild` it styles its child (a link, say) instead of rendering a button. */
+function Button({ variant, size, fullWidth, asChild = false, className, ...props }: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size, fullWidth }), className);
+  if (asChild) return <Slot data-slot="button" className={classes} {...props} />;
+  return <button data-slot="button" type="button" className={classes} {...props} />;
+}
+
+export { Button, buttonVariants, type ButtonProps };

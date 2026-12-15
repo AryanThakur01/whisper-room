@@ -1,0 +1,52 @@
+/* Neumorphism: one base colour, raised by a light and a dark outer shadow; presses sink in. */
+[data-theme="neu"] {
+  --canvas: light-dark(#e6e7ee, #24262e);
+  --surface: light-dark(#e6e7ee, #24262e);
+  --surface-muted: light-dark(#dfe1e9, #2a2c35);
+  --surface-disabled: light-dark(#d9dbe3, #2c2e37);
+  --tint-lavender: light-dark(#e4e1f3, #2c2a3a);
+  --tint-mint: light-dark(#dcebe4, #26332f);
+  --tint-peach: light-dark(#efe2da, #352d2a);
+
+  --ink: light-dark(#2d3142, #e8e9f0);
+  --ink-muted: light-dark(#5c6178, #a3a7b8);
+  --ink-disabled: light-dark(#9a9eb0, #5f6372);
+
+  --accent: light-dark(#5b3fd9, #a897ff);
+  --on-accent: light-dark(#ffffff, #16121f);
+  --danger: light-dark(#c2412d, #ff8a73);
+  --on-danger: light-dark(#ffffff, #16121f);
+  --online: light-dark(#5b3fd9, #a897ff);
+  --offline: light-dark(#9a9eb0, #5f6372);
+  --focus: light-dark(#5b3fd9, #a897ff);
+  --scrim: light-dark(rgb(45 49 66 / 0.35), rgb(0 0 0 / 0.6));
+
+  --blob-1: transparent;
+  --blob-2: transparent;
+  --blob-3: transparent;
+
+  --neu-dark: light-dark(rgb(163 177 198 / 0.6), rgb(0 0 0 / 0.5));
+  --neu-light: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.05));
+  --neu-press-dark: light-dark(rgb(20 10 60 / 0.35), rgb(0 0 0 / 0.35));
+  --neu-press-light: light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.15));
+
+  --elevation-raised: 9px 9px 18px var(--neu-dark), -9px -9px 18px var(--neu-light);
+  --elevation-raised-sm: 6px 6px 12px var(--neu-dark), -6px -6px 12px var(--neu-light);
+  --elevation-raised-xs: 3px 3px 6px var(--neu-dark), -3px -3px 6px var(--neu-light);
+  --elevation-hover: 11px 11px 22px var(--neu-dark), -11px -11px 22px var(--neu-light);
+  --elevation-solid: 6px 6px 12px var(--neu-dark), -6px -6px 12px var(--neu-light);
+  --elevation-solid-hover: 8px 8px 16px var(--neu-dark), -8px -8px 16px var(--neu-light);
+  --elevation-solid-pressed:
+    inset 4px 4px 8px var(--neu-press-dark), inset -4px -4px 8px var(--neu-press-light);
+  --elevation-sunken: inset 5px 5px 10px var(--neu-dark), inset -5px -5px 10px var(--neu-light);
+
+  --corner-card: 24px;
+  --corner-tile: 18px;
+  --corner-control: 14px;
+  --corner-bubble: 18px;
+
+  --motion-lift: 0px;
+  --motion-press: 0.98;
+  --typeface-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --typeface-mono: "JetBrains Mono", ui-monospace, monospace;
+}

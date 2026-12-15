@@ -1,0 +1,67 @@
+/* Claymorphism from the Stitch design system; every colour is light-dark(light, dark). */
+[data-theme="clay"] {
+  --canvas: light-dark(#f6f3ee, #16121f);
+  --surface: light-dark(#ffffff, #221c30);
+  --surface-muted: light-dark(#eee9fb, #2c2540);
+  --surface-disabled: light-dark(#e7e4ee, #2a2535);
+  --tint-lavender: light-dark(#eee9fb, #2e2647);
+  --tint-mint: light-dark(#cdebdd, #1e3a31);
+  --tint-peach: light-dark(#f8d9c4, #43302a);
+
+  --ink: light-dark(#1f1a33, #f2eff8);
+  --ink-muted: light-dark(#5a5470, #b6afcb);
+  --ink-disabled: light-dark(#9a95ac, #6e6783);
+
+  --accent: light-dark(#5b3fd9, #a897ff);
+  --on-accent: light-dark(#ffffff, #16121f);
+  --danger: light-dark(#c2412d, #ff8a73);
+  --on-danger: light-dark(#ffffff, #16121f);
+  --online: light-dark(#5b3fd9, #a897ff);
+  --offline: light-dark(#9a95ac, #6e6783);
+  --focus: light-dark(#5b3fd9, #a897ff);
+  --scrim: light-dark(rgb(31 26 51 / 0.4), rgb(0 0 0 / 0.6));
+
+  --blob-1: light-dark(#dcd3f5, #3b2f6b);
+  --blob-2: light-dark(#cdebdd, #1f4337);
+  --blob-3: light-dark(#f8d9c4, #4d3327);
+
+  --drop: light-dark(rgb(60 40 90 / 0.14), rgb(0 0 0 / 0.5));
+  --drop-soft: light-dark(rgb(60 40 90 / 0.1), rgb(0 0 0 / 0.4));
+  --drop-strong: light-dark(rgb(60 40 90 / 0.2), rgb(0 0 0 / 0.6));
+  --highlight: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.07));
+  --shade: light-dark(rgb(60 40 90 / 0.1), rgb(0 0 0 / 0.35));
+  --solid-highlight: light-dark(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.4));
+  --solid-shade: light-dark(rgb(30 15 65 / 0.28), rgb(40 20 110 / 0.3));
+
+  --elevation-raised:
+    0 16px 32px var(--drop), inset 6px 6px 12px var(--highlight), inset -6px -6px 12px var(--shade);
+  --elevation-raised-sm:
+    0 12px 24px var(--drop-soft), inset 5px 5px 10px var(--highlight),
+    inset -5px -5px 10px var(--shade);
+  --elevation-raised-xs:
+    0 8px 16px var(--drop-soft), inset 4px 4px 8px var(--highlight),
+    inset -4px -4px 8px var(--shade);
+  --elevation-hover:
+    0 20px 38px var(--drop-strong), inset 6px 6px 12px var(--highlight),
+    inset -6px -6px 12px var(--shade);
+  --elevation-solid:
+    0 14px 28px var(--drop-strong), inset 6px 6px 12px var(--solid-highlight),
+    inset -6px -6px 12px var(--solid-shade);
+  --elevation-solid-hover:
+    0 20px 36px var(--drop-strong), inset 6px 6px 14px var(--solid-highlight),
+    inset -6px -6px 12px var(--solid-shade);
+  --elevation-solid-pressed:
+    0 8px 16px var(--drop), inset 4px 4px 8px var(--solid-highlight),
+    inset -8px -8px 16px var(--solid-shade);
+  --elevation-sunken: inset 5px 5px 10px var(--shade), inset -4px -4px 8px var(--highlight);
+
+  --corner-card: 32px;
+  --corner-tile: 20px;
+  --corner-control: 22px;
+  --corner-bubble: 24px;
+
+  --motion-lift: -3px;
+  --motion-press: 0.97;
+  --typeface-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --typeface-mono: "JetBrains Mono", ui-monospace, monospace;
+}

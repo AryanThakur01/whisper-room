@@ -1,10 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
-import "./styles.css";
+import { RouterProvider } from "@tanstack/react-router";
+import { AppearanceStore } from "@/lib/appearance";
+import { router } from "@/router";
+import "@/styles/index.css";
+
+AppearanceStore.apply(AppearanceStore.load());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <RouterProvider router={router} />
   </StrictMode>,
 );
