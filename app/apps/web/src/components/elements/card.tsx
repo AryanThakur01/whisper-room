@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 import { Text } from "./text";
@@ -26,12 +27,16 @@ const cardVariants = cva("flex flex-col", {
   },
 });
 
-type CardProps = ComponentProps<"div"> & VariantProps<typeof cardVariants>;
+type CardProps = ComponentProps<"div"> &
+  VariantProps<typeof cardVariants> & {
+    asChild?: boolean;
+  };
 
 /** A raised clay surface; `tile` is the smaller one used for facts and stats. */
-function Card({ size, tone, interactive, className, ...props }: CardProps) {
+function Card({ size, tone, interactive, asChild = false, className, ...props }: CardProps) {
+  const Element = asChild ? Slot : "div";
   const classes = cn(cardVariants({ size, tone, interactive }), className);
-  return <div data-slot="card" className={classes} {...props} />;
+  return <Element data-slot="card" className={classes} {...props} />;
 }
 
 function CardHeader({ className, ...props }: ComponentProps<"div">) {

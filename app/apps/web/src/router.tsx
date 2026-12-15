@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
 import { ComponentGalleryPage } from "@/pages/component-gallery/component-gallery-page";
+import { services } from "@/app/services";
 import { HomePage } from "@/pages/home/home-page";
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -7,7 +8,7 @@ const rootRoute = createRootRoute({ component: Outlet });
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: HomePage,
+  component: () => <HomePage startChat={services.startChat} />,
 });
 
 const componentsRoute = createRoute({
