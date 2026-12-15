@@ -36,7 +36,7 @@ Events and errors follow the [API spec](../phase-04/api-spec.md); tables follow 
 | :--- | :--- |
 | web | Home with one button; `HostKeys.generate()`; connect with Socket.IO; emit `create`; show the link (B19 thin: default lifetime, no picker) |
 | relay | Event validation and seat tracking (B10 thin); `create` answered with `chatId` and `expiresAt` (B12 thin: default lifetime only) |
-| database | Postgres 16 in Docker, `drizzle-kit` migrations for `chats` and `participants`, Postgres timeouts from [pending](../phase-04/pending.md); `/healthz` checks the database (B37) |
+| database | Postgres 17 in Docker, `drizzle-kit` migrations for `chats` and `participants`, Postgres timeouts from [pending](../phase-04/pending.md); `/healthz` checks the database (B37) |
 | protocol | Already done: `HostKeys`, `toBundle`, `fingerprint` |
 
 Also: `.env.example` for the relay and web app.

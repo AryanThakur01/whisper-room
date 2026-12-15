@@ -70,7 +70,7 @@ Build tasks from the [PRD](prd.md). **R** numbers refer to PRD requirements. B1 
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
 | B31 | Security headers: strict CSP, HTTPS and WSS only | NFR Security | Must | S |
-| B32 | Deploy client (Vercel), relay (Oracle Cloud VM with Caddy and systemd, deployed by GitHub Actions) and Neon Postgres | | Must | L |
+| B32 | Deploy client (Vercel), relay (Oracle Cloud VM with Caddy and systemd, deployed by GitHub Actions) and Supabase Postgres | | Must | L |
 | B33 | README: what it is, architecture, how to run | | Must | S |
 | B34 | Launch video, X post, LinkedIn post | | Must | S |
 

@@ -35,9 +35,9 @@ flowchart LR
 | Crypto | `libsodium-wrappers-sumo` |
 | Client | React, Vite, TanStack Router, Tailwind CSS |
 | Server | Express (HTTP: `/api/config`, health check) and Socket.IO (on the same HTTP server, WebSocket transport only), `zod` to validate every event payload |
-| Database | Postgres 16, Drizzle ORM, `drizzle-kit` migrations |
+| Database | Postgres 17, Drizzle ORM, `drizzle-kit` migrations |
 | Tests | Vitest (protocol, server), Playwright (end to end and theme screenshots) |
-| Hosting | Vercel (client), Oracle Cloud Always Free VM (relay), Neon (Postgres) |
+| Hosting | Vercel (client), Oracle Cloud Always Free VM (relay), Supabase (Postgres) |
 
 ```
 whisper-room/
@@ -312,7 +312,7 @@ Target cost: $0 per month (free tiers).
 | :--- | :--- | :--- |
 | Client | Vercel (Hobby, free) | Static build; security headers in `vercel.json` |
 | Relay | Oracle Cloud Always Free VM | Always on; one Node process; migrations run on deploy |
-| Database | Neon (free) | Region closest to the Oracle VM; holds only public keys, token hashes, timestamps and short lived ciphertext |
+| Database | Supabase (free), Postgres 17 | Region closest to the relay; the relay connects through the session pooler (IPv4). Only the `public` and `drizzle` schemas are ours. Holds only public keys, token hashes, timestamps and short lived ciphertext |
 
 **Relay VM setup**
 
@@ -330,7 +330,7 @@ Target cost: $0 per month (free tiers).
 **Things to watch**
 
 * Oracle may reclaim Always Free instances that stay nearly idle for long periods; check the current policy.
-* Neon's free tier suspends the database when idle; the first query after that takes about a second.
+* Supabase's free tier pauses a project after a week without activity; it has to be restored from the dashboard.
 
 A deploy closes every socket; tabs reconnect and `resume`, and chats continue because their state is in Postgres.
 

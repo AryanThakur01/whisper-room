@@ -186,5 +186,5 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 
 * libsodium.js for cryptographic primitives.
 * Vercel for the frontend and an Oracle Cloud Always Free VM for the relay (WebSocket support required).
-* Neon for Postgres.
+* Supabase for Postgres.
 * A domain with HTTPS.

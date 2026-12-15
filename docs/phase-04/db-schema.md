@@ -2,7 +2,7 @@
 
 *Phase 4: Architecture · 10 December 2026*
 
-Postgres 16, migrations with `drizzle-kit`. Behaviour is described in the [technical design](technical-design.md), frames in the [API spec](api-spec.md).
+Postgres 17, migrations with `drizzle-kit`. Behaviour is described in the [technical design](technical-design.md), frames in the [API spec](api-spec.md).
 
 ## 1. What is stored, and what never is
 
