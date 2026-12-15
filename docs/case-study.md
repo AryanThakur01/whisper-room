@@ -154,7 +154,7 @@ sequenceDiagram
 ```
 whisper-room/
   app/apps/web/            [Vite + React app, chat UI and themes]
-  app/apps/server/         [Express + WebSocket relay, Postgres]
+  app/apps/server/         [Express + Socket.IO relay, Postgres]
   app/packages/protocol/   [X3DH, ratchet, keys, envelopes]
 ```
 

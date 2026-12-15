@@ -13,7 +13,7 @@ docs/phase-05/
   packages/
     protocol/              Signal Protocol: crypto, keys, X3DH, Double Ratchet, envelope
   apps/
-    server/                Express + WebSocket relay (not built yet)
+    server/                Express + Socket.IO relay (not built yet)
     web/                   Vite + React client (not built yet)
 ```
 

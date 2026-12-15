@@ -13,7 +13,7 @@ flowchart LR
         SM --> P["Protocol<br/>X3DH + Double Ratchet"]
         P --> L["libsodium"]
     end
-    SM <-->|"WebSocket: JSON frames"| R["Relay server<br/>Express + ws"]
+    SM <-->|"Socket.IO: JSON events"| R["Relay server<br/>Express + Socket.IO"]
     UI -->|"GET /api/config"| R
     R <--> DB[("Postgres")]
     R --> J["Expiry job<br/>every minute"]
@@ -34,7 +34,7 @@ flowchart LR
 | Monorepo | pnpm workspaces + Turborepo (task running and caching) |
 | Crypto | `libsodium-wrappers-sumo` |
 | Client | React, Vite, TanStack Router, Tailwind CSS |
-| Server | Express (HTTP: `/api/config`, health check) and `ws` (WebSocket server on the same HTTP server), `zod` to validate every frame |
+| Server | Express (HTTP: `/api/config`, health check) and Socket.IO (on the same HTTP server, WebSocket transport only), `zod` to validate every event payload |
 | Database | Postgres 16, Drizzle ORM, `drizzle-kit` migrations |
 | Tests | Vitest (protocol, server), Playwright (end to end and theme screenshots) |
 | Hosting | Vercel (client), Oracle Cloud Always Free VM (relay), Neon (Postgres) |
@@ -44,7 +44,7 @@ whisper-room/
   app/                     All code (Turborepo monorepo)
     apps/
       web/                 Vite + React + Tailwind: src/{routes,session,components,themes,styles}/
-      server/              Express + ws, built with tsup: src/{app,relay,chats,queue,presence,expiry,rate-limit,config,db}.ts, migrations/
+      server/              Express + Socket.IO, built with tsup: src/{app,relay,chats,queue,presence,expiry,rate-limit,config,db}.ts, migrations/
     packages/
       protocol/            Signal Protocol, internal package: src/{keys,x3dh,ratchet,envelope,safety-code,wire}.ts, test/
       typescript-config/   Shared tsconfig presets (base, node, react)
@@ -154,8 +154,8 @@ Plaintext is padded to the next multiple of 256 bytes before encryption, so ciph
 
 ### 9.1 Connections and tokens
 
-* One WebSocket per tab. Every frame carries a `chatId`, so one connection can serve several chats later.
-* Live sockets are tracked in memory: `Map<chatId, { host?: Socket, guest?: Socket }>`.
+* One Socket.IO connection per tab. Every event carries a `chatId`, so one connection can serve several chats later.
+* Each chat is a Socket.IO room; a socket's seats (`chatId` → `host` or `guest`) live in memory.
 * The **client generates** a random 32 byte **participant token** and sends it in `create` or `join`. The server stores only its SHA-256. After a dropped connection, the tab sends `resume` with the token to reclaim its seat. Tokens live only in the tab's memory.
 * Because the client already holds its token, a lost reply never locks anyone out (section 9.7).
 
@@ -166,8 +166,8 @@ Plaintext is padded to the next multiple of 256 bytes before encryption, so ciph
 | `create` | Check the lifetime against config; insert the chat (`expires_at`, host bundle) and the host participant |
 | `get_bundle` | Return the bundle and `expires_at` if the chat exists, hasn't expired and has no guest |
 | `join` | One transaction: insert the guest participant (the `(chat_id, role)` primary key allows only one guest; a chat is full when a guest row exists), remove the OPK from the stored bundle, queue the first message for the host |
-| `send` | Insert into `queued_messages` (reject if the recipient already has 500); reply `accepted`; push `deliver` if the recipient is online |
-| `ack` | Delete the queued row |
+| `send` | Insert into `queued_messages` (reject if the recipient already has 500); answer `ok` with the `msgId`; push `deliver` if the recipient is online |
+| `deliver` callback | Delete the queued row once the recipient's callback arrives |
 | `resume` | Verify the token; deliver all queued rows for that person in order |
 | `leave` | Delete the chat (rows cascade); send `peer_left` to the other side |
 | Expiry job | Every 60 seconds: delete chats with `expires_at <= now()`; send `expired` to any connected socket |
@@ -176,13 +176,13 @@ Plaintext is padded to the next multiple of 256 bytes before encryption, so ciph
 
 * Online means a live socket holds that seat; the other side gets `presence` on every change.
 * `last_seen_at` is written on disconnect.
-* Ping every 25 seconds; a socket that misses two pongs is closed.
+* Socket.IO heartbeat: ping every 25 seconds; a socket with no pong within 20 seconds is dropped.
 
 ### 9.4 Limits
 
 | Limit | Value |
 | :--- | :--- |
-| Maximum frame | 32 KB |
+| Maximum payload | 32 KB |
 | `create` | 5 per minute per connection |
 | `get_bundle`, `join`, `resume` | 20 per minute per connection |
 | `send` | 10 per second per connection, burst 20 |
@@ -190,7 +190,7 @@ Plaintext is padded to the next multiple of 256 bytes before encryption, so ciph
 
 ### 9.5 Logging
 
-Frame type, first 4 characters of the chat id, outcome and duration only. Never envelopes, tokens, bundles or IP addresses in application logs.
+Event name, first 4 characters of the chat id, outcome and duration only. Never envelopes, tokens, bundles or IP addresses in application logs.
 
 ### 9.6 Configuration
 
@@ -211,23 +211,23 @@ Environment variables; lifetime values are served by `GET /api/config` (R37).
 
 **`join`**
 
-* The guest's tab sends the same `join` frame again (same token, same envelope) after reconnecting, until it gets `joined` or an error.
+* Socket.IO sends the same `join` again (same token, same envelope) when no callback arrives within 10 seconds, until it gets a result.
 * If no guest row exists, the join runs normally.
-* If a guest row exists and `SHA-256(token)` matches it, this is the same guest retrying: reply `joined` again and don't queue the first message a second time.
+* If a guest row exists and `SHA-256(token)` matches it, this is the same guest retrying: answer `ok` again and don't queue the first message a second time.
 * If a guest row exists and the hash doesn't match, it's someone else: `CHAT_FULL`.
 
 | Connection dies | Server state | Retry result |
 | :--- | :--- | :--- |
 | Before commit | Transaction rolled back, nothing saved | Normal join succeeds |
-| After commit, before `joined` arrives | Guest row saved with this token's hash | Token matches: `joined` |
-| After `joined` arrives | Guest row saved | No retry; the tab uses `resume` |
+| After commit, before the result arrives | Guest row saved with this token's hash | Token matches: `ok` |
+| After the result arrives | Guest row saved | No retry; the tab uses `resume` |
 
 **`create`**
 
-* If `created` is lost, the host's tab sends `create` again and gets a new chat.
+* If the `create` result is lost, the host's tab sends `create` again and gets a new chat.
 * The first chat is left with no one holding its link; it does no harm and is deleted when it expires.
 
-**Test.** Commit a join, drop the reply, retry with the same token: the result is `joined`, with exactly one guest row and one queued first message.
+**Test.** Commit a join, drop the reply, retry with the same token: the result is `ok`, with exactly one guest row and one queued first message.
 
 ## 10. Client
 
@@ -246,7 +246,7 @@ Holds `Map<chatId, Session>` in memory, so multiple chats are possible later wit
 
 ### 10.2 Connection
 
-* One WebSocket; on close it retries with backoff (1, 2, 4, 8, then every 15 seconds) and sends `resume` for each session.
+* One Socket.IO connection; it reconnects on its own (1 second, doubling up to 15 seconds) and then sends `resume` for each session.
 * A `create` or `join` that was sent but never answered is sent again, unchanged, after reconnecting (section 9.7).
 * No reconnecting UI; the other side simply sees Offline.
 
@@ -291,8 +291,8 @@ Full decision in [phase 3 theming](../phase-03/theming.md). Claymorphism ships f
 | Content Security Policy | `default-src 'self'; script-src 'self'; connect-src 'self' wss://<relay host>; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'` |
 | Other headers | `Referrer-Policy: no-referrer` (keeps chat ids out of referrers), `X-Content-Type-Options: nosniff` |
 | Third party scripts | None on any page |
-| Input validation | Every frame validated with `zod`; unknown types rejected |
-| Origin check | WebSocket upgrades accepted only from `CLIENT_ORIGIN` |
+| Input validation | Every event payload validated with `zod`; extra fields rejected |
+| Origin check | Socket.IO connections accepted only from `CLIENT_ORIGIN` |
 
 ## 13. Testing
 
@@ -300,7 +300,7 @@ Full decision in [phase 3 theming](../phase-03/theming.md). Claymorphism ships f
 | :--- | :--- |
 | Protocol unit | HKDF against RFC 5869 vectors; key generation; fingerprint; identical safety code on both sides |
 | Protocol properties | Same SK on both sides; 1,000 message conversation; out of order and dropped messages; tampered header and ciphertext rejected; replay rejected; forward secrecy; self healing; wrong fingerprint and bad SPK signature rejected |
-| Server | Create; join race (two guests, one wins); queue cap; ack deletes; resume delivers in order; expiry job; leave cascades; rate limits; oversized frames; logs contain no envelopes |
+| Server | Create; join race (two guests, one wins); queue cap; delivery callback deletes; resume delivers in order; expiry job; leave cascades; rate limits; oversized payloads; logs contain no envelopes |
 | End to end | Playwright: two browser contexts start, join, chat, verify, end |
 | Themes | Screenshot of every screen per theme; contrast check |
 

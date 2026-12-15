@@ -30,7 +30,7 @@ Build tasks from the [PRD](prd.md). **R** numbers refer to PRD requirements. B1 
 | ID | Task | Covers | Priority | Size |
 | :--- | :--- | :--- | :--- | :--- |
 | B37 | Postgres: managed database, migrations for `chats`, `participants`, `queued_messages` | R21 | Must | M |
-| B10 | WebSocket relay: live connections in memory, chat state in Postgres, keyed by chat id and participant | R21, R23 | Must | M |
+| B10 | Socket.IO relay: live connections in memory, chat state in Postgres, keyed by chat id and participant | R21, R23 | Must | M |
 | B11 | Lifetime config (max, options, default) served to the client | R37 | Must | S |
 | B12 | Create chat: store the host's public bundle and `expires_at`, from config, reject above max | R1, R32, R33 | Must | S |
 | B13 | Join chat: insert the guest row, guarded by the `(chat_id, role)` primary key so only one guest wins; "full" and "expired" responses | R4, R5 | Must | S |
@@ -38,7 +38,7 @@ Build tasks from the [PRD](prd.md). **R** numbers refer to PRD requirements. B1 
 | B15 | Presence: track Online and Offline per participant; hold up to 500 messages in Postgres for an offline person until expiry | R24, R30 | Must | M |
 | B16 | Leave signal, delete the chat when it ends | R25, R36 | Must | S |
 | B38 | Expiry job: every minute, delete expired chats and tell anyone still connected | R33, R35 | Must | S |
-| B17 | Rate limits and maximum frame size | R26, R27 | Must | S |
+| B17 | Rate limits and maximum payload size | R26, R27 | Must | S |
 
 ## 4. Client (`apps/web`)
 

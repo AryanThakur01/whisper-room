@@ -2,7 +2,7 @@
 
 *Phase 4: Architecture · 10 December 2026*
 
-Every HTTP endpoint and WebSocket frame between the client and the relay. Behaviour is in the [technical design](technical-design.md), storage in the [database schema](db-schema.md).
+Every HTTP endpoint and Socket.IO event between the client and the relay. Behaviour is in the [technical design](technical-design.md), storage in the [database schema](db-schema.md).
 
 ## 1. Conventions
 
@@ -11,8 +11,7 @@ Every HTTP endpoint and WebSocket frame between the client and the relay. Behavi
 | Binary values | base64url without padding (keys: 43 characters, signatures: 86, tokens: 43) |
 | Times | Unix milliseconds (`number`) |
 | `chatId` | 22 characters, `^[A-Za-z0-9_-]{22}$` |
-| `reqId` | Client chosen string (up to 36 characters) on every request; the reply echoes it |
-| Validation | Every frame is checked with `zod`; unknown `type` or extra fields → `BAD_REQUEST` |
+| Validation | Every event payload is checked with `zod`; extra fields → `BAD_REQUEST` |
 | Protocol version | `1`, sent by the server in `hello` |
 
 ## 2. HTTP
@@ -33,15 +32,24 @@ Lifetime settings for the Home screen (R37).
 
 `200 {"status":"ok"}` when the server and database are reachable, otherwise `503`.
 
-## 3. WebSocket
+## 3. Socket.IO
 
-**Endpoint:** `wss://<relay host>/ws`. Upgrades are accepted only from the client origin. One connection per tab. Frames are JSON text, at most 32 KB.
+**Endpoint:** `wss://<relay host>/socket.io/`, Socket.IO v4 with the WebSocket transport only (no long polling). Connections are accepted only from the client origin. One connection per tab. Payloads are JSON, at most 32 KB.
 
-**Keepalive:** WebSocket protocol ping every 25 seconds; two missed pongs close the socket.
+**Keepalive and reconnect:** Socket.IO's heartbeat pings every 25 seconds and drops a connection with no pong within 20 seconds. The client reconnects on its own, waiting 1 second and doubling up to 15 seconds.
+
+**Requests:** the client emits an event with a payload and an acknowledgement callback. The server calls the callback exactly once:
+
+```json
+{ "ok": true, "chatId": "…", "expiresAt": 1765800000000 }
+{ "ok": false, "error": { "code": "CHAT_FULL", "message": "This chat already has a guest" } }
+```
+
+An unanswered request is sent again after 10 seconds, up to 3 times (Socket.IO `ackTimeout` and `retries`). Every request is safe to repeat (technical design §9.7).
 
 **Tokens:** the client generates its participant token (32 random bytes) and sends it in `create` or `join`; replies never contain it.
 
-**Seats:** `create`, `join` and `resume` give the connection a seat (host or guest) in a chat. `send`, `ack` and `leave` work only on chats where this connection holds a seat, otherwise `UNAUTHORIZED`.
+**Seats:** `create`, `join` and `resume` give the connection a seat (host or guest) in a chat and put it in that chat's room. `send` and `leave` work only on chats where this connection holds a seat, otherwise `UNAUTHORIZED`.
 
 ### 3.1 Shared shapes
 
@@ -72,38 +80,24 @@ Lifetime settings for the Home screen (R37).
 
 `x3dh` is present only on the guest's first message (inside `join`). The server never looks inside `header` or `ciphertext`.
 
-## 4. Frames: client to server
+## 4. Events: client to server
 
-| `type` | Fields | Success reply | Possible errors |
+| Event | Payload | Result when `ok` | Possible errors |
 | :--- | :--- | :--- | :--- |
-| `create` | `reqId`, `lifetimeHours`, `bundle`, `token` | `created` | `LIFETIME_NOT_ALLOWED`, `RATE_LIMITED` |
-| `get_bundle` | `reqId`, `chatId` | `bundle` | `CHAT_NOT_FOUND`, `CHAT_FULL`, `RATE_LIMITED` |
-| `join` | `reqId`, `chatId`, `token`, `envelope` (with `x3dh`) | `joined` | `CHAT_NOT_FOUND`, `CHAT_FULL`, `RATE_LIMITED` |
-| `resume` | `reqId`, `chatId`, `token` | `resumed`, then queued `deliver` frames | `CHAT_NOT_FOUND`, `UNAUTHORIZED` |
-| `send` | `reqId`, `chatId`, `envelope` | `accepted` | `QUEUE_FULL`, `CHAT_NOT_FOUND`, `UNAUTHORIZED`, `RATE_LIMITED` |
-| `ack` | `chatId`, `msgId` | none | `UNAUTHORIZED` |
-| `leave` | `chatId` | none | none (ignored if the chat is gone) |
+| `create` | `lifetimeHours`, `bundle`, `token` | `chatId`, `expiresAt` | `LIFETIME_NOT_ALLOWED`, `RATE_LIMITED` |
+| `get_bundle` | `chatId` | `bundle`, `expiresAt` | `CHAT_NOT_FOUND`, `CHAT_FULL`, `RATE_LIMITED` |
+| `join` | `chatId`, `token`, `envelope` (with `x3dh`) | `expiresAt`, `peerOnline` | `CHAT_NOT_FOUND`, `CHAT_FULL`, `RATE_LIMITED` |
+| `resume` | `chatId`, `token` | `role`, `expiresAt`, `peerJoined`, `peerOnline`; queued `deliver` events follow | `CHAT_NOT_FOUND`, `UNAUTHORIZED` |
+| `send` | `chatId`, `envelope` | `msgId` (message status becomes "sent") | `QUEUE_FULL`, `CHAT_NOT_FOUND`, `UNAUTHORIZED`, `RATE_LIMITED` |
+| `leave` | `chatId` | no callback | none (ignored if the chat is gone) |
 
-## 5. Frames: server to client
+## 5. Events: server to client
 
-**Replies**
-
-| `type` | Fields | Sent after |
+| Event | Payload | When |
 | :--- | :--- | :--- |
 | `hello` | `protocolVersion`, `serverTime` | Connection opens |
-| `created` | `reqId`, `chatId`, `expiresAt` | `create` |
-| `bundle` | `reqId`, `chatId`, `bundle`, `expiresAt` | `get_bundle` |
-| `joined` | `reqId`, `chatId`, `expiresAt`, `peerOnline` | `join` |
-| `resumed` | `reqId`, `chatId`, `role`, `expiresAt`, `peerJoined`, `peerOnline` | `resume` |
-| `accepted` | `reqId`, `chatId`, `msgId` | `send` (message status becomes "sent") |
-| `error` | `reqId` (if any), `chatId` (if any), `code`, `message` | Any failed request |
-
-**Pushes**
-
-| `type` | Fields | When |
-| :--- | :--- | :--- |
 | `peer_joined` | `chatId` | Guest joined (to the host) |
-| `deliver` | `chatId`, `msgId`, `envelope` | A message for this person; client replies `ack` after decrypting and storing it |
+| `deliver` | `chatId`, `msgId`, `envelope` | A message for this person; the client calls the callback after decrypting it, and the server deletes the queued row |
 | `presence` | `chatId`, `peer` (`online` or `offline`) | The other person's connection opens or closes |
 | `peer_left` | `chatId` | The other person sent `leave`; the chat is deleted |
 | `expired` | `chatId` | The chat reached its expiry time and was deleted |
@@ -114,7 +108,7 @@ A client acknowledges a `deliver` even when decryption fails (tampered or replay
 
 | `code` | Meaning | Client shows |
 | :--- | :--- | :--- |
-| `BAD_REQUEST` | Frame failed validation | Generic error |
+| `BAD_REQUEST` | Payload failed validation | Generic error |
 | `UNAUTHORIZED` | No seat in this chat, or wrong token | Link expired |
 | `CHAT_NOT_FOUND` | Chat doesn't exist, ended or expired | Link expired (guest), Chat expired (participant) |
 | `CHAT_FULL` | A different guest already joined | Link full |
@@ -123,11 +117,11 @@ A client acknowledges a `deliver` even when decryption fails (tampered or replay
 | `RATE_LIMITED` | Too many requests | Retry quietly; generic error if it persists |
 | `INTERNAL` | Server fault | Generic error |
 
-**Close codes:** `1008` origin not allowed, `1009` frame over 32 KB, `1001` server shutting down (client reconnects and resumes).
+**Disconnects:** a connection from another origin is refused; a payload over 32 KB disconnects the socket; when the server shuts down, the client reconnects and resumes.
 
 ## 7. Rate limits (per connection)
 
-| Frames | Limit |
+| Events | Limit |
 | :--- | :--- |
 | `create` | 5 per minute |
 | `get_bundle`, `join`, `resume` | 20 per minute |
@@ -142,40 +136,40 @@ sequenceDiagram
     participant G as Guest tab
     S-->>H: hello
     H->>S: create (lifetimeHours 6, bundle, token)
-    S-->>H: created (chatId, expiresAt)
+    S-->>H: ok (chatId, expiresAt)
     Note over H,G: Host shares the link outside the app
     S-->>G: hello
     G->>S: get_bundle (chatId)
-    S-->>G: bundle (bundle, expiresAt)
+    S-->>G: ok (bundle, expiresAt)
     Note over G: Check fingerprint, run X3DH
     G->>S: join (chatId, token, envelope with x3dh and profile)
-    S-->>G: joined (expiresAt, peerOnline)
+    S-->>G: ok (expiresAt, peerOnline)
     S-->>H: peer_joined
     S-->>H: deliver (msgId 1, envelope)
-    H->>S: ack (msgId 1)
+    H-->>S: callback (msgId 1 deleted)
     H->>S: send (envelope with host profile)
-    S-->>H: accepted (msgId 2)
+    S-->>H: ok (msgId 2)
     S-->>G: deliver (msgId 2, envelope)
-    G->>S: ack (msgId 2)
-    Note over H,G: Chatting continues with send, accepted, deliver, ack
+    G-->>S: callback (msgId 2 deleted)
+    Note over H,G: Chatting continues with send and deliver
     G->>S: leave
     S-->>H: peer_left
 ```
 
 **Reconnect after a dropped connection**
 
-1. New socket receives `hello`.
+1. Socket.IO reconnects; the new connection receives `hello`.
 2. Client sends `resume` (`chatId`, `token`) for each session.
-3. Server replies `resumed`, sends `deliver` for every queued message in order, and sends `presence: online` to the other person.
+3. Server answers `ok`, sends `deliver` for every queued message in order, and sends `presence: online` to the other person.
 
 **Lost reply to `join`**
 
-If the connection drops after `join` is sent but before `joined` arrives, the client sends the identical `join` again (same `token`, same `envelope`). The server answers:
+If the connection drops after `join` is sent but before its callback runs, Socket.IO sends the identical `join` again (same `token`, same `envelope`). The server answers:
 
-| Server state | Reply |
+| Server state | Result |
 | :--- | :--- |
-| No guest yet (the first attempt rolled back) | `joined`, as a normal join |
-| Guest row with the same token hash (the first attempt committed) | `joined` again; the first message is not queued twice |
+| No guest yet (the first attempt rolled back) | `ok`, as a normal join |
+| Guest row with the same token hash (the first attempt committed) | `ok` again; the first message is not queued twice |
 | Guest row with a different token hash | `CHAT_FULL` |
 
-A lost `created` is handled by sending `create` again, which makes a new chat; the unused one expires on its own.
+A lost `create` result is handled by sending `create` again, which makes a new chat; the unused one expires on its own.

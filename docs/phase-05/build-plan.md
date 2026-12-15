@@ -7,11 +7,11 @@ From B10 onward the backlog is built as **vertical slices**: each slice goes thr
 ## How a slice is built
 
 1. **Demo first:** write down what you will see in two tabs when the slice works.
-2. **Outside-in:** start at the screen, then the frames or routes it needs, then the tables those need.
+2. **Outside-in:** start at the screen, then the events or routes it needs, then the tables those need.
 3. **Thin, then complete:** a slice builds only the part of a task it needs; the rest comes in a later slice.
 4. **Test first** at every layer, as in [the conventions](README.md#conventions).
 
-Frames and errors follow the [API spec](../phase-04/api-spec.md); tables follow the [database schema](../phase-04/db-schema.md).
+Events and errors follow the [API spec](../phase-04/api-spec.md); tables follow the [database schema](../phase-04/db-schema.md).
 
 ## Slices
 
@@ -34,8 +34,8 @@ Frames and errors follow the [API spec](../phase-04/api-spec.md); tables follow 
 
 | Layer | Work |
 | :--- | :--- |
-| web | Home with one button; `HostKeys.generate()`; open the WebSocket; send `create`; show the link (B19 thin: default lifetime, no picker) |
-| relay | Frame router and seat tracking (B10 thin); `create` → `created` (B12 thin: default lifetime only) |
+| web | Home with one button; `HostKeys.generate()`; connect with Socket.IO; emit `create`; show the link (B19 thin: default lifetime, no picker) |
+| relay | Event validation and seat tracking (B10 thin); `create` answered with `chatId` and `expiresAt` (B12 thin: default lifetime only) |
 | database | Postgres 16 in Docker, `drizzle-kit` migrations for `chats` and `participants`, Postgres timeouts from [pending](../phase-04/pending.md); `/healthz` checks the database (B37) |
 | protocol | Already done: `HostKeys`, `toBundle`, `fingerprint` |
 
@@ -58,8 +58,8 @@ Also: `.env.example` for the relay and web app.
 
 | Layer | Work |
 | :--- | :--- |
-| web | Full chat screen: send box, 4,000 character limit (B21); message status (B26); `ack` after decrypting |
-| relay | `send` → `accepted`, `deliver`, `ack` deletes the queued row (B14) |
+| web | Full chat screen: send box, 4,000 character limit (B21); message status (B26); `deliver` callback after decrypting |
+| relay | `send` answered with `msgId`; `deliver`, whose callback deletes the queued row (B14) |
 | database | `queued_messages` migration |
 
 ## Slice 4: Lifetime and expiry
@@ -78,7 +78,7 @@ Also: `.env.example` for the relay and web app.
 | Layer | Work |
 | :--- | :--- |
 | web | Online and Offline in the header, `leave` on `pagehide` (B22); reconnect with `resume`; “other person left” notice |
-| relay | `presence` pushes, queue up to 500 per person, `QUEUE_FULL`, `resume` replays queued `deliver` frames (B15); `leave` deletes the chat, `peer_left` push (B16) |
+| relay | `presence` pushes, queue up to 500 per person, `QUEUE_FULL`, `resume` replays queued `deliver` events (B15); `leave` deletes the chat, `peer_left` push (B16) |
 
 ## Slice 6: Names, verification, sharing
 
@@ -91,12 +91,12 @@ Also: `.env.example` for the relay and web app.
 
 ## Slice 7: Errors and hardening
 
-**Demo:** a full link, an expired link, a tampered message and a flood of frames each show the right screen or notice.
+**Demo:** a full link, an expired link, a tampered message and a flood of events each show the right screen or notice.
 
 | Layer | Work |
 | :--- | :--- |
 | web | Error screens and notices: link full, link expired, key mismatch, message rejected (B24) |
-| relay | Rate limits, 32 KB frame limit, origin check, ping every 25 seconds (B17) |
+| relay | Rate limits, 32 KB payload limit, origin check (B17) |
 | both | Strict CSP, HTTPS and WSS only (B31) |
 
 ## Slice 8: Design
