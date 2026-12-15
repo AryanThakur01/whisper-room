@@ -2,7 +2,7 @@
 
 *Phase 2: Definition · 10 December 2026*
 
-Build tasks from the [PRD](prd.md), in build order. **R** numbers refer to PRD requirements.
+Build tasks from the [PRD](prd.md). **R** numbers refer to PRD requirements. B1 to B9 were built in the order below; from B10 onward the order is set by the [phase 5 build plan](../phase-05/build-plan.md), which groups tasks into walking skeleton slices.
 
 **Size:** S ≈ 1 hour · M ≈ 3 hours · L ≈ 6 hours
 

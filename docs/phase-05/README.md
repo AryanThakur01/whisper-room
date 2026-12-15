@@ -9,6 +9,7 @@ How the code is built, one folder per package or app under [`app/`](../../app). 
 ```
 docs/phase-05/
   README.md                this index
+  build-plan.md            build order from B10 onward, as walking skeleton slices
   packages/
     protocol/              Signal Protocol: crypto, keys, X3DH, Double Ratchet, envelope
   apps/
@@ -20,11 +21,13 @@ Each package or app folder has a `README.md` (what it is, layout, quick start) a
 
 ## Status
 
-| Package or app | Backlog | Status | Docs |
+Setup and the protocol were built layer by layer. Everything after that is built in vertical slices; see the [build plan](build-plan.md).
+
+| Slice | You can… | Status | Docs |
 | :--- | :--- | :--- | :--- |
-| `packages/protocol` | B2 to B9 | Done | [protocol](packages/protocol/README.md) |
-| `apps/server` | B10 to B17, B37, B38 | Not started | Added when built |
-| `apps/web` | B18 to B36 | Not started | Added when built |
+| 0 | Setup and protocol (B1 to B9) | Done | [protocol](packages/protocol/README.md) |
+| 1 | Create a chat and see its link | Next | Added when built |
+| 2 to 9 | Join, chat, expiry, offline, names, errors, design, ship | Not started | Added when built |
 
 ## Working in the monorepo
 
