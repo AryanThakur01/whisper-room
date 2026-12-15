@@ -4,6 +4,6 @@ import { attachRelay } from "./relay";
 
 export function createRelayServer() {
   const server = createServer(createApp());
-  const wss = attachRelay(server);
-  return { server, wss };
+  const relay = attachRelay(server);
+  return { server, relay };
 }

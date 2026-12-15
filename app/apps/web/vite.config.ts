@@ -8,7 +8,7 @@ export default defineConfig({
     // In development the relay runs on :8080; the browser only talks to Vite.
     proxy: {
       "/api": "http://localhost:8080",
-      "/ws": { target: "ws://localhost:8080", ws: true },
+      "/socket.io": { target: "ws://localhost:8080", ws: true },
     },
   },
 });

@@ -1,9 +1,9 @@
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import WebSocket from "ws";
+import { io } from "socket.io-client";
 import { createRelayServer } from "../src/server";
 
-const { server, wss } = createRelayServer();
+const { server, relay } = createRelayServer();
 let host = "";
 
 beforeAll(async () => {
@@ -11,10 +11,8 @@ beforeAll(async () => {
   host = `localhost:${(server.address() as AddressInfo).port}`;
 });
 
-afterAll(async () => {
-  wss.close();
-  await new Promise((resolve) => server.close(resolve));
-});
+// Closing the relay also closes the HTTP server.
+afterAll(() => relay.close());
 
 describe("relay server", () => {
   it("answers the health check", async () => {
@@ -23,12 +21,11 @@ describe("relay server", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
 
-  it("sends hello when a WebSocket connects", async () => {
-    const socket = new WebSocket(`ws://${host}/ws`);
-    const frame = await new Promise<string>((resolve) =>
-      socket.once("message", (data) => resolve(String(data))),
-    );
-    socket.close();
-    expect(JSON.parse(frame)).toMatchObject({ type: "hello", protocolVersion: 1 });
+  it("sends hello when a Socket.IO client connects", async () => {
+    const options = { transports: ["websocket"], forceNew: true };
+    const socket = io(`http://${host}`, options);
+    const hello = await new Promise((resolve) => socket.once("hello", resolve));
+    socket.disconnect();
+    expect(hello).toMatchObject({ protocolVersion: 1 });
   });
 });
