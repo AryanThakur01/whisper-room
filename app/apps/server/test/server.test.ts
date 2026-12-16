@@ -1,31 +1,25 @@
-import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { io } from "socket.io-client";
-import { createRelayServer } from "../src/server";
+import { PROTOCOL_VERSION } from "@whisper-room/protocol";
+import { RelayHarness } from "./support/relay-harness";
 
-const { server, relay } = createRelayServer();
-let host = "";
+let relay: RelayHarness;
 
 beforeAll(async () => {
-  await new Promise<void>((resolve) => server.listen(0, resolve));
-  host = `localhost:${(server.address() as AddressInfo).port}`;
+  relay = await RelayHarness.start();
 });
-
-// Closing the relay also closes the HTTP server.
-afterAll(() => relay.close());
+afterAll(() => relay.stop());
 
 describe("relay server", () => {
   it("answers the health check", async () => {
-    const res = await fetch(`http://${host}/healthz`);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "ok" });
+    const response = await fetch(`${relay.url}/healthz`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "ok" });
   });
 
-  it("sends hello when a Socket.IO client connects", async () => {
-    const options = { transports: ["websocket"], forceNew: true };
-    const socket = io(`http://${host}`, options);
-    const hello = await new Promise((resolve) => socket.once("hello", resolve));
-    socket.disconnect();
-    expect(hello).toMatchObject({ protocolVersion: 1 });
+  it("greets every connection with the protocol version and server time", async () => {
+    const before = Date.now();
+    const { hello } = await relay.connect();
+    expect(hello.protocolVersion).toBe(PROTOCOL_VERSION);
+    expect(hello.serverTime).toBeGreaterThanOrEqual(before);
   });
 });

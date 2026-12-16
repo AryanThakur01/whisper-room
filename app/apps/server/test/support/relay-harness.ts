@@ -1,0 +1,39 @@
+import type { AddressInfo } from "node:net";
+import { io, type Socket } from "socket.io-client";
+import type { ClientEvents, Hello, ServerEvents } from "@whisper-room/protocol";
+import { createRelayServer } from "../../src/server";
+
+export type TestClient = Socket<ServerEvents, ClientEvents>;
+
+const CLIENT_OPTIONS = { transports: ["websocket"], reconnection: false, forceNew: true };
+
+/** A relay on a free port, plus clients that connect to it. */
+export class RelayHarness {
+  private readonly clients: TestClient[] = [];
+
+  private constructor(
+    private readonly relay: ReturnType<typeof createRelayServer>,
+    readonly url: string,
+  ) {}
+
+  static async start(): Promise<RelayHarness> {
+    const relay = createRelayServer();
+    await new Promise<void>((resolve) => relay.server.listen(0, resolve));
+    const { port } = relay.server.address() as AddressInfo;
+    return new RelayHarness(relay, `http://localhost:${port}`);
+  }
+
+  /** Connects a client and waits for its `hello`. */
+  async connect(): Promise<{ client: TestClient; hello: Hello }> {
+    const client: TestClient = io(this.url, CLIENT_OPTIONS);
+    this.clients.push(client);
+    const hello = await new Promise<Hello>((resolve) => client.once("hello", resolve));
+    return { client, hello };
+  }
+
+  /** Disconnects every client; closing the relay also closes the HTTP server. */
+  async stop(): Promise<void> {
+    this.clients.forEach((client) => client.disconnect());
+    await this.relay.relay.close();
+  }
+}
