@@ -15,7 +15,10 @@
     "db:up": "docker compose up -d --wait",
     "db:stop": "docker compose stop",
     "db:teardown": "docker compose down -v",
-    "db:clone": "bash scripts/db-clone.sh"
+    "db:clone": "bash scripts/db-clone.sh",
+    "db:generate": "pnpm --filter server db:generate",
+    "db:migrate": "pnpm --filter server db:migrate",
+    "db:push": "pnpm --filter server db:push"
   },
   "devDependencies": {
     "prettier": "^3.10.2",
