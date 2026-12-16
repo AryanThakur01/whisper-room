@@ -2,7 +2,10 @@
   "extends": "@whisper-room/typescript-config/react.json",
   "compilerOptions": {
     "types": ["vite/client", "@testing-library/jest-dom/vitest"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "allowImportingTsExtensions": true
   },
   "include": ["src", "test", "vite.config.ts"]
 }
