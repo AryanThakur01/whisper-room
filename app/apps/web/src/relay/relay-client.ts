@@ -24,9 +24,9 @@ const OPTIONS = {
 class RelayClient implements ChatCreator {
   constructor(private readonly socket: RelaySocket) {}
 
-  /** Connects to the relay on this page's origin (Vite forwards it in development). */
-  static connect(): RelayClient {
-    const socket: RelaySocket = io(OPTIONS);
+  /** Connects to the relay at `url` (see app/configs.ts). */
+  static connect(url: string): RelayClient {
+    const socket: RelaySocket = io(url, OPTIONS);
     return new RelayClient(socket);
   }
 
