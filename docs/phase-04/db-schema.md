@@ -47,7 +47,7 @@ erDiagram
 
 | Column | Type | Rules |
 | :--- | :--- | :--- |
-| `id` | `text` | Primary key. 128 random bits, base64url, 22 characters |
+| `id` | `text` | Primary key. 128 random bits, base64url, 22 characters; made by the server on insert (Drizzle `$defaultFn`) |
 | `host_bundle` | `jsonb` | Host's public bundle (format in the API spec). `oneTimePreKey` is removed on join |
 | `lifetime_hours` | `smallint` | Lifetime the host picked; must be allowed by config |
 | `created_at` | `timestamptz` | Default `now()` |
@@ -83,7 +83,7 @@ Every message goes through this table: inserted on `send`, deleted on `ack`. At 
 
 ```sql
 CREATE TABLE chats (
-  id             text PRIMARY KEY CHECK (id ~ '^[A-Za-z0-9_-]{22}$'),
+  id             text PRIMARY KEY,
   host_bundle    jsonb NOT NULL,
   lifetime_hours smallint NOT NULL CHECK (lifetime_hours > 0),
   created_at     timestamptz NOT NULL DEFAULT now(),
