@@ -1,7 +1,7 @@
 import { StartChat } from "@/chat/start-chat";
-import { FakeRelay } from "@/relay/fake-relay";
+import { RelayClient } from "@/relay/relay-client";
 
-const relay = new FakeRelay();
+const relay = RelayClient.connect();
 
 /** The app's long-lived objects, created once and handed to the pages that need them. */
 const services = {
