@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CreateRequest, Result, CreateResult } from "@whisper-room/protocol";
+import type { CreateRequest, CreateResult, GetBundleResult, Result } from "@whisper-room/protocol";
 import { RelayClient, type RelaySocket } from "@/relay/relay-client";
 import { RelayRequestError } from "@/relay/relay-request-error";
 
@@ -28,5 +28,15 @@ describe("RelayClient.createChat", () => {
       code: "LIFETIME_NOT_ALLOWED",
       message: "Lifetime must be 24 hours",
     });
+  });
+});
+
+describe("RelayClient.getBundle", () => {
+  it("emits get_bundle with the chat id and returns the bundle", async () => {
+    const found = { bundle: { identityKey: "k" }, expiresAt: 1 } as GetBundleResult;
+    const emitWithAck = vi.fn(async () => ({ ok: true as const, ...found }));
+    const client = new RelayClient({ emitWithAck } as unknown as RelaySocket);
+    expect(await client.getBundle({ chatId: "c" })).toMatchObject(found);
+    expect(emitWithAck).toHaveBeenCalledWith("get_bundle", { chatId: "c" });
   });
 });

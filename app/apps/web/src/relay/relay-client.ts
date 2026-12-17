@@ -3,6 +3,8 @@ import type {
   ClientEvents,
   CreateRequest,
   CreateResult,
+  GetBundleRequest,
+  GetBundleResult,
   Result,
   ServerEvents,
 } from "@whisper-room/protocol";
@@ -32,6 +34,11 @@ class RelayClient implements ChatCreator {
 
   async createChat(request: CreateRequest): Promise<CreateResult> {
     const result = await this.socket.emitWithAck("create", request);
+    return RelayClient.unwrap(result);
+  }
+
+  async getBundle(request: GetBundleRequest): Promise<GetBundleResult> {
+    const result = await this.socket.emitWithAck("get_bundle", request);
     return RelayClient.unwrap(result);
   }
 

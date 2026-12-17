@@ -1,0 +1,23 @@
+import { Button } from "@/components/elements/button";
+import { Hero } from "@/pages/shared/hero";
+
+const ACTION = "w-full sm:w-auto sm:min-w-72";
+
+type DeadEndProps = {
+  title: string;
+  description: string;
+};
+
+/** A link that can't be joined, always with a way forward: start your own chat. */
+function DeadEnd({ title, description }: DeadEndProps) {
+  return (
+    <>
+      <Hero title={title} description={description} />
+      <Button asChild size="xl" className={ACTION}>
+        <a href="/">Start your own chat</a>
+      </Button>
+    </>
+  );
+}
+
+export { DeadEnd };
