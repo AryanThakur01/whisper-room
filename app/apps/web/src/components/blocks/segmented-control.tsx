@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import * as RadioGroup from "@radix-ui/react-radio-group";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 /** Pick one of a few options, e.g. how long a chat lasts; arrow keys move between them. */
 function SegmentedControl({ className, ...props }: ComponentProps<typeof RadioGroup.Root>) {

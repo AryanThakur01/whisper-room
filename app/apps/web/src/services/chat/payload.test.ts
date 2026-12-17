@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { Payload } from "@/chat/payload";
+import { Payload } from "@/services/chat/payload";
 
 describe("Payload", () => {
   it("round-trips a profile through bytes", () => {

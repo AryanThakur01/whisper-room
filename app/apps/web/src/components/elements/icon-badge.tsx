@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 const iconBadgeVariants = cva("inline-flex shrink-0 items-center justify-center rounded-full", {
   variants: {

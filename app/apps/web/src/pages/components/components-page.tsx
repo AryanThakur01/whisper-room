@@ -19,7 +19,7 @@ const CATEGORIES = [
 ];
 
 /** Every component in every variant, for the current theme and mode. */
-function ComponentGalleryPage() {
+function ComponentsPage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-10 sm:px-8">
       <PageBackdrop />
@@ -51,4 +51,4 @@ function ComponentGalleryPage() {
   );
 }
 
-export { ComponentGalleryPage };
+export { ComponentsPage };

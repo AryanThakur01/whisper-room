@@ -9,9 +9,9 @@ import {
   type GetBundleRequest,
   type GetBundleResult,
 } from "@whisper-room/protocol";
-import { JoinChat } from "@/chat/join-chat";
-import { Payload } from "@/chat/payload";
-import type { Invite } from "@/chat/share-link";
+import { JoinChat } from "@/services/chat/join-chat";
+import { Payload } from "@/services/chat/payload";
+import type { Invite } from "@/services/chat/share-link";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 const EXPIRES_AT = 1_765_800_000_000;

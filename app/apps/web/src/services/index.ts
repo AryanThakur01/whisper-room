@@ -1,7 +1,7 @@
-import { JoinChat } from "@/chat/join-chat";
-import { StartChat } from "@/chat/start-chat";
-import { RelayClient } from "@/relay/relay-client";
-import { config } from "./config";
+import { JoinChat } from "@/services/chat/join-chat";
+import { StartChat } from "@/services/chat/start-chat";
+import { RelayClient } from "@/services/relay/relay-client";
+import { config } from "@/configs";
 
 const relay = RelayClient.connect(config.relayUrl);
 

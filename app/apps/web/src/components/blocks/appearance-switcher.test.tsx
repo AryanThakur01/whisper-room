@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSwitcher } from "@/components/blocks/appearance-switcher";
-import { AppearanceStore } from "@/lib/appearance";
+import { AppearanceStore } from "@/services/appearance/appearance";
 
 beforeEach(() => localStorage.clear());
 

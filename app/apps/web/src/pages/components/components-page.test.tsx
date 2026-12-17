@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ComponentGalleryPage } from "@/pages/component-gallery/component-gallery-page";
+import { ComponentsPage } from "@/pages/components/components-page";
 
 const CATEGORIES = ["Typography", "Actions", "Surfaces", "Inputs", "Status", "Overlays"];
 
-describe("ComponentGalleryPage", () => {
+describe("ComponentsPage", () => {
   it("shows every category, each linked from the top", () => {
-    render(<ComponentGalleryPage />);
+    render(<ComponentsPage />);
     for (const category of CATEGORIES) {
       expect(screen.getByRole("region", { name: category })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: category })).toHaveAttribute(
@@ -17,7 +17,7 @@ describe("ComponentGalleryPage", () => {
   });
 
   it("offers the theme and mode switches", () => {
-    render(<ComponentGalleryPage />);
+    render(<ComponentsPage />);
     expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Mode" })).toBeInTheDocument();
   });

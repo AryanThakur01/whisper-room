@@ -5,7 +5,7 @@ import {
   type CreateRequest,
   type CreateResult,
 } from "@whisper-room/protocol";
-import { StartChat } from "@/chat/start-chat";
+import { StartChat } from "@/services/chat/start-chat";
 
 const ORIGIN = "https://whisperroom.app";
 const CREATED: CreateResult = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", expiresAt: 1_765_800_000_000 };

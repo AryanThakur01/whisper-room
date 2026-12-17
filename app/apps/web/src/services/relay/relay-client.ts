@@ -8,7 +8,7 @@ import type {
   Result,
   ServerEvents,
 } from "@whisper-room/protocol";
-import type { ChatCreator } from "@/chat/start-chat";
+import type { ChatCreator } from "@/services/chat/start-chat";
 import { RelayRequestError } from "./relay-request-error";
 
 type RelaySocket = Socket<ServerEvents, ClientEvents>;
@@ -26,7 +26,7 @@ const OPTIONS = {
 class RelayClient implements ChatCreator {
   constructor(private readonly socket: RelaySocket) {}
 
-  /** Connects to the relay at `url` (see app/configs.ts). */
+  /** Connects to the relay at `url` (see configs/configs.ts). */
   static connect(url: string): RelayClient {
     const socket: RelaySocket = io(url, OPTIONS);
     return new RelayClient(socket);

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StageLayout } from "@/components/blocks/stage-layout";
-import type { HostedChat, StartChat } from "@/chat/start-chat";
-import { Hero, Highlight } from "@/pages/shared/hero";
-import { PrivacyBadges } from "@/pages/shared/privacy-badges";
+import type { HostedChat, StartChat } from "@/services/chat/start-chat";
+import { Hero, Highlight } from "@/components/blocks/hero";
+import { PrivacyBadges } from "@/components/blocks/privacy-badges";
 import { ShareTicket } from "./share-ticket";
 import { StartAction } from "./start-action";
 

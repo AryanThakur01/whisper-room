@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 /** A sunken clay text field; `aria-invalid` turns its focus ring to danger. */
 function Input({ className, type = "text", ...props }: ComponentProps<"input">) {

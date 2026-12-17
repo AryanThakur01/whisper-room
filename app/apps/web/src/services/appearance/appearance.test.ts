@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { AppearanceStore } from "@/lib/appearance";
+import { AppearanceStore } from "@/services/appearance/appearance";
 
 const KEY = "whisper-room:appearance";
 

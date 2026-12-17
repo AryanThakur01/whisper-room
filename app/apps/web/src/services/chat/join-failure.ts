@@ -1,5 +1,5 @@
 import { CryptoError } from "@whisper-room/protocol";
-import { RelayRequestError } from "@/relay/relay-request-error";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 
 type JoinFailureReason = "expired" | "full" | "insecure" | "unavailable";
 

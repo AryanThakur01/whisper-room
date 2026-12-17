@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { StageLayout } from "@/components/blocks/stage-layout";
-import { JoinFailure } from "@/chat/join-failure";
-import type { Invite } from "@/chat/share-link";
-import { Hero, Highlight } from "@/pages/shared/hero";
-import { PrivacyBadges } from "@/pages/shared/privacy-badges";
+import { JoinFailure } from "@/services/chat/join-failure";
+import type { Invite } from "@/services/chat/share-link";
+import { Hero, Highlight } from "@/components/blocks/hero";
+import { PrivacyBadges } from "@/components/blocks/privacy-badges";
 import { DeadEnd } from "./dead-end";
 import { JoinAction } from "./join-action";
 import { JoiningCard } from "./joining-card";

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 type GallerySectionProps = {
   id: string;

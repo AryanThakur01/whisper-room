@@ -1,7 +1,7 @@
 import { useId, type ReactElement } from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 type FieldProps = {
   label: string;

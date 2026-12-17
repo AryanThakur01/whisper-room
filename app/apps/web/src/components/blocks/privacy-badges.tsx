@@ -1,6 +1,6 @@
 import { EyeOff, Timer, UserRoundX } from "lucide-react";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 const TILE = "grid size-14 place-items-center rounded-tile text-accent shadow-raised-sm";
 

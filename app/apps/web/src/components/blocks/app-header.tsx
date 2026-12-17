@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { Chip } from "@/components/elements/chip";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 import { AppMark } from "./app-mark";
 
 /** Logo and the encryption promise, at the top of every screen. */

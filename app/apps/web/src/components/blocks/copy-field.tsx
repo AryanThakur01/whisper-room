@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/elements/button";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 const COPIED_FOR_MS = 2000;
 

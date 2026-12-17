@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
-import { ComponentGalleryPage } from "@/pages/component-gallery/component-gallery-page";
-import { services } from "@/app/services";
-import { ShareLink } from "@/chat/share-link";
+import { ComponentsPage } from "@/pages/components/components-page";
+import { services } from "@/services";
+import { ShareLink } from "@/services/chat/share-link";
 import { HomePage } from "@/pages/home/home-page";
 import { JoinPage } from "@/pages/join/join-page";
 
@@ -24,7 +24,7 @@ const joinRoute = createRoute({
 const componentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/components",
-  component: ComponentGalleryPage,
+  component: ComponentsPage,
 });
 
 // The component gallery is a development tool and is left out of production builds.

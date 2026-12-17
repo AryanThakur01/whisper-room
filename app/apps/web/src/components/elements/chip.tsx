@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 const chipVariants = cva(
   "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full text-label shadow-raised-xs [&_svg]:size-4",

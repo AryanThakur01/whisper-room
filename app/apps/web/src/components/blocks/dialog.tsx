@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;

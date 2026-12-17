@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { HostedChat } from "@/chat/start-chat";
+import type { HostedChat } from "@/services/chat/start-chat";
 import { HomePage } from "@/pages/home/home-page";
 
 const LINK = "https://whisperroom.app/r/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";

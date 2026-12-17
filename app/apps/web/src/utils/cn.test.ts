@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 describe("cn", () => {
   it("keeps a text size and a text colour together", () => {

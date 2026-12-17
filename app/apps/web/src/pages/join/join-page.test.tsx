@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { KeyMismatchError } from "@whisper-room/protocol";
-import type { Invite } from "@/chat/share-link";
+import type { Invite } from "@/services/chat/share-link";
 import { JoinPage } from "@/pages/join/join-page";
-import { RelayRequestError } from "@/relay/relay-request-error";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 
 const INVITE: Invite = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
 const pending = () => new Promise<never>(() => {});

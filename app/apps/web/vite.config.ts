@@ -3,7 +3,7 @@ import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { configs } from "./src/app/configs.ts";
+import { configs } from "./src/configs/configs.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const src = fileURLToPath(new URL("./src", import.meta.url));
@@ -15,7 +15,7 @@ const server = { port: devPort, strictPort: true };
 
 const testConfig = {
   environment: "jsdom",
-  setupFiles: ["./test/setup.ts"],
+  setupFiles: ["./vitest.setup.ts"],
 };
 
 export default defineConfig(({ mode }) => {

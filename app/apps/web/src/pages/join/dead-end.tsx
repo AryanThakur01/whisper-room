@@ -1,5 +1,5 @@
 import { Button } from "@/components/elements/button";
-import { Hero } from "@/pages/shared/hero";
+import { Hero } from "@/components/blocks/hero";
 
 const ACTION = "w-full sm:w-auto sm:min-w-72";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CreateRequest, CreateResult, GetBundleResult, Result } from "@whisper-room/protocol";
-import { RelayClient, type RelaySocket } from "@/relay/relay-client";
-import { RelayRequestError } from "@/relay/relay-request-error";
+import { RelayClient, type RelaySocket } from "@/services/relay/relay-client";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 
 const REQUEST = { lifetimeHours: 24, token: "t" } as CreateRequest;
 const CREATED = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", expiresAt: 1_765_800_000_000 };

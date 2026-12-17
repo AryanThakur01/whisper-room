@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 const DOT_DELAYS = ["0ms", "160ms", "320ms"];
 
