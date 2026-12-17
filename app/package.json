@@ -16,8 +16,8 @@
     "db:stop": "docker compose stop",
     "db:teardown": "docker compose down -v",
     "db:clone": "bash scripts/db-clone.sh",
-    "db:generate": "pnpm --filter server db:generate",
-    "db:migrate": "pnpm --filter server db:migrate",
+    "db:migrate:dev": "pnpm --filter server db:migrate:dev",
+    "db:migrate:deploy": "pnpm --filter server db:migrate:deploy",
     "db:push": "pnpm --filter server db:push"
   },
   "devDependencies": {
