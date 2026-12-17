@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { chats, participants } from "./schema";
+import type { EnvelopeJson } from "@whisper-room/protocol";
+import { chats, participants, queuedMessages } from "./schema";
 import { TestDatabase } from "../../testing/test-database";
 
 const HOUR = 60 * 60 * 1000;
@@ -49,5 +50,31 @@ describe("participants", () => {
     await database.db.insert(participants).values({ chatId: chat!.id, role: "host", tokenHash });
     await database.db.delete(chats).where(eq(chats.id, chat!.id));
     expect(await database.db.select().from(participants)).toHaveLength(0);
+  });
+});
+
+describe("queued_messages", () => {
+  const envelope = { header: { dh: "d", pn: 0, n: 0 }, ciphertext: "c" } as EnvelopeJson;
+
+  it("numbers messages in the order they're queued", async () => {
+    const [chat] = await insertChat();
+    const message = { chatId: chat!.id, recipientRole: "host" as const, envelope };
+    const rows = await database.db.insert(queuedMessages).values([message, message]).returning();
+    expect(rows[1]!.id).toBeGreaterThan(rows[0]!.id);
+  });
+
+  it("only holds messages for a host or a guest", async () => {
+    const [chat] = await insertChat();
+    const message = { chatId: chat!.id, recipientRole: "admin" as never, envelope };
+    await expect(database.db.insert(queuedMessages).values(message)).rejects.toThrow();
+  });
+
+  it("disappears with its chat", async () => {
+    const [chat] = await insertChat();
+    await database.db
+      .insert(queuedMessages)
+      .values({ chatId: chat!.id, recipientRole: "host", envelope });
+    await database.db.delete(chats).where(eq(chats.id, chat!.id));
+    expect(await database.db.select().from(queuedMessages)).toHaveLength(0);
   });
 });

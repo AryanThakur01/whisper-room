@@ -4,6 +4,7 @@ import { PROTOCOL_VERSION } from "@whisper-room/protocol";
 import { EventRoute } from "./event-route";
 import type { CreateChatHandler } from "./handlers/create-chat";
 import type { GetBundleHandler } from "./handlers/get-bundle";
+import type { JoinHandler } from "./handlers/join";
 import { Payloads } from "./payloads";
 
 /** API spec section 3: WebSocket only, 32 KB payloads, heartbeat every 25 seconds. */
@@ -18,6 +19,7 @@ const OPTIONS: Partial<ServerOptions> = {
 export interface RelayHandlers {
   createChat: CreateChatHandler;
   getBundle: GetBundleHandler;
+  join: JoinHandler;
 }
 
 /** Attaches the Socket.IO relay to the HTTP server and wires each connection's events. */
@@ -32,6 +34,9 @@ export function attachRelay(server: HttpServer, handlers: RelayHandlers): Server
     );
     EventRoute.register(socket, "get_bundle", Payloads.getBundle, (payload) =>
       handlers.getBundle.handle(payload),
+    );
+    EventRoute.register(socket, "join", Payloads.join, (payload) =>
+      handlers.join.handle(payload, socket),
     );
   });
 

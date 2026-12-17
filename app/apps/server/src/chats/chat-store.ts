@@ -1,7 +1,8 @@
+import { timingSafeEqual } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
-import type { BundleJson } from "@whisper-room/protocol";
+import type { BundleJson, EnvelopeJson } from "@whisper-room/protocol";
 import type { Db } from "../db/database";
-import { chats, participants } from "../db/schema";
+import { chats, participants, queuedMessages } from "../db/schema";
 
 export interface NewChat {
   bundle: BundleJson;
@@ -13,6 +14,15 @@ export interface SavedChat {
   chatId: string;
   expiresAt: Date;
 }
+
+export interface NewGuest {
+  chatId: string;
+  tokenHash: Buffer;
+  envelope: EnvelopeJson;
+}
+
+export type JoinOutcome =
+  { status: "joined"; expiresAt: Date } | { status: "not-found" } | { status: "full" };
 
 export interface ChatBundle {
   bundle: BundleJson;
@@ -57,5 +67,38 @@ export class ChatStore {
       .where(liveChat);
     if (!row?.expiresAt) return null;
     return { bundle: row.bundle, expiresAt: row.expiresAt, hasGuest: row.guest !== null };
+  }
+
+  /** Seats the guest, retires the one-time prekey and queues the first envelope for the host. */
+  join(guest: NewGuest): Promise<JoinOutcome> {
+    const liveChat = and(eq(chats.id, guest.chatId), gt(chats.expiresAt, sql`now()`));
+    const guestSeat = and(eq(participants.chatId, guest.chatId), eq(participants.role, "guest"));
+
+    return this.db.transaction(async (tx) => {
+      // Locks the chat row, so a second join on the same chat waits for this one to finish.
+      const [chat] = await tx.select().from(chats).where(liveChat).for("update");
+      if (!chat?.expiresAt) return { status: "not-found" };
+
+      const [seated] = await tx.select().from(participants).where(guestSeat);
+      if (seated) {
+        const sameGuest = timingSafeEqual(seated.tokenHash, guest.tokenHash);
+        return sameGuest ? { status: "joined", expiresAt: chat.expiresAt } : { status: "full" };
+      }
+
+      const { oneTimePreKey: _used, ...bundleWithoutOneTimeKey } = chat.hostBundle;
+      const seat = { chatId: chat.id, role: "guest" as const, tokenHash: guest.tokenHash };
+      const firstMessage = {
+        chatId: chat.id,
+        recipientRole: "host" as const,
+        envelope: guest.envelope,
+      };
+      await tx.insert(participants).values(seat);
+      await tx
+        .update(chats)
+        .set({ hostBundle: bundleWithoutOneTimeKey })
+        .where(eq(chats.id, chat.id));
+      await tx.insert(queuedMessages).values(firstMessage);
+      return { status: "joined", expiresAt: chat.expiresAt };
+    });
   }
 }

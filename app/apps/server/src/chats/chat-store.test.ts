@@ -1,8 +1,9 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { BundleJson } from "@whisper-room/protocol";
+import type { BundleJson, EnvelopeJson } from "@whisper-room/protocol";
 import { ChatStore } from "./chat-store";
 import { TokenHash } from "./token-hash";
-import { chats, participants } from "../db/schema";
+import { chats, participants, queuedMessages } from "../db/schema";
 import { Requests } from "../../testing/requests";
 import { TestDatabase } from "../../testing/test-database";
 
@@ -84,5 +85,74 @@ describe("ChatStore.findBundle", () => {
 
   it("finds nothing once the chat has expired", async () => {
     expect(await store.findBundle(await insertExpiredChat())).toBeNull();
+  });
+});
+
+describe("ChatStore.join", () => {
+  const envelope = {
+    header: { dh: "d", pn: 0, n: 0 },
+    ciphertext: "c",
+    x3dh: { identityKey: "i", ephemeralKey: "e", signedPreKeyId: 1, oneTimePreKeyId: 1 },
+  } as EnvelopeJson;
+  const guestHash = (fill: number) => Buffer.alloc(32, fill);
+
+  async function hostChat() {
+    const { chatId, expiresAt } = await store.create(newChat());
+    return { chatId, expiresAt };
+  }
+
+  const queued = () => database.db.select().from(queuedMessages);
+  const guestSeats = () =>
+    database.db.select().from(participants).where(eq(participants.role, "guest"));
+
+  it("seats the guest and queues the first envelope for the host", async () => {
+    const { chatId, expiresAt } = await hostChat();
+    const outcome = await store.join({ chatId, tokenHash: guestHash(2), envelope });
+    expect(outcome).toEqual({ status: "joined", expiresAt });
+    expect(await guestSeats()).toMatchObject([{ chatId, tokenHash: guestHash(2) }]);
+    expect(await queued()).toMatchObject([{ chatId, recipientRole: "host", envelope }]);
+  });
+
+  it("removes the one-time prekey so no one else can use it", async () => {
+    const { chatId } = await hostChat();
+    await store.join({ chatId, tokenHash: guestHash(2), envelope });
+    const [chat] = await database.db.select().from(chats).where(eq(chats.id, chatId));
+    expect(chat?.hostBundle.oneTimePreKey).toBeUndefined();
+    expect(chat?.hostBundle.signedPreKey).toBeDefined();
+  });
+
+  it("answers not-found for an unknown or expired chat", async () => {
+    const unknown = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", tokenHash: guestHash(2), envelope };
+    expect(await store.join(unknown)).toEqual({ status: "not-found" });
+  });
+
+  it("answers full for a second, different guest and keeps the first", async () => {
+    const { chatId } = await hostChat();
+    await store.join({ chatId, tokenHash: guestHash(2), envelope });
+    const second = await store.join({ chatId, tokenHash: guestHash(3), envelope });
+    expect(second).toEqual({ status: "full" });
+    expect(await guestSeats()).toMatchObject([{ tokenHash: guestHash(2) }]);
+    expect(await queued()).toHaveLength(1);
+  });
+
+  it("answers joined again for the same guest retrying, without queuing twice", async () => {
+    const { chatId, expiresAt } = await hostChat();
+    const guest = { chatId, tokenHash: guestHash(2), envelope };
+    await store.join(guest);
+    expect(await store.join(guest)).toEqual({ status: "joined", expiresAt });
+    expect(await guestSeats()).toHaveLength(1);
+    expect(await queued()).toHaveLength(1);
+  });
+
+  it("lets exactly one of two racing guests win", async () => {
+    const { chatId } = await hostChat();
+    const outcomes = await Promise.all([
+      store.join({ chatId, tokenHash: guestHash(2), envelope }),
+      store.join({ chatId, tokenHash: guestHash(3), envelope }),
+    ]);
+    const statuses = outcomes.map((outcome) => outcome.status).sort();
+    expect(statuses).toEqual(["full", "joined"]);
+    expect(await guestSeats()).toHaveLength(1);
+    expect(await queued()).toHaveLength(1);
   });
 });

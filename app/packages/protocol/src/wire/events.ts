@@ -1,5 +1,6 @@
 import type { CreateRequest, CreateResult } from "./create";
 import type { GetBundleRequest, GetBundleResult } from "./get-bundle";
+import type { JoinRequest, JoinResult } from "./join";
 import type { Result } from "./result";
 
 export interface Hello {
@@ -14,6 +15,7 @@ export interface ClientEvents {
     request: GetBundleRequest,
     callback: (result: Result<GetBundleResult>) => void,
   ) => void;
+  join: (request: JoinRequest, callback: (result: Result<JoinResult>) => void) => void;
 }
 
 /** Events the relay pushes to a client. */

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   check,
   customType,
   index,
@@ -10,7 +11,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
-import type { BundleJson } from "@whisper-room/protocol";
+import type { BundleJson, EnvelopeJson } from "@whisper-room/protocol";
 import { ChatId } from "../chats/chat-id";
 
 export type Role = "host" | "guest";
@@ -58,5 +59,23 @@ export const participants = pgTable(
     primaryKey({ columns: [table.chatId, table.role] }),
     check("participants_role", sql`${table.role} IN ('host', 'guest')`),
     check("participants_token_hash_length", sql`octet_length(${table.tokenHash}) = 32`),
+  ],
+);
+
+/** Encrypted envelopes waiting for their recipient, deleted once delivered (section 2.3). */
+export const queuedMessages = pgTable(
+  "queued_messages",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    chatId: text("chat_id")
+      .notNull()
+      .references(() => chats.id, { onDelete: "cascade" }),
+    recipientRole: text("recipient_role").$type<Role>().notNull(),
+    envelope: jsonb().$type<EnvelopeJson>().notNull(),
+    createdAt: timestamp("created_at", moment).notNull().defaultNow(),
+  },
+  (table) => [
+    check("queued_messages_recipient_role", sql`${table.recipientRole} IN ('host', 'guest')`),
+    index("queued_messages_recipient_idx").on(table.chatId, table.recipientRole, table.id),
   ],
 );
