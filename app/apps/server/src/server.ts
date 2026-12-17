@@ -1,9 +1,15 @@
 import { createServer } from "node:http";
 import { createApp } from "./app";
+import { ChatStore } from "./chats/chat-store";
+import type { Database } from "./db/database";
+import { CreateChatHandler } from "./relay/handlers/create-chat";
 import { attachRelay } from "./relay/relay";
 
-export function createRelayServer() {
-  const server = createServer(createApp());
-  const relay = attachRelay(server);
+/** Builds the HTTP server and the relay on top of an open database. */
+export function createRelayServer(database: Database) {
+  const server = createServer(createApp(database));
+  const chatStore = new ChatStore(database.db);
+  const handlers = { createChat: new CreateChatHandler(chatStore) };
+  const relay = attachRelay(server, handlers);
   return { server, relay };
 }

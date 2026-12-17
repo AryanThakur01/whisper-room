@@ -1,6 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { io, type Socket } from "socket.io-client";
 import type { ClientEvents, Hello, ServerEvents } from "@whisper-room/protocol";
+import type { Database } from "../../src/db/database";
 import { createRelayServer } from "../../src/server";
 
 export type TestClient = Socket<ServerEvents, ClientEvents>;
@@ -16,11 +17,18 @@ export class RelayHarness {
     readonly url: string,
   ) {}
 
-  static async start(): Promise<RelayHarness> {
-    const relay = createRelayServer();
+  /** Starts a relay on the given database; the caller opens and closes the database. */
+  static async start(database: Database): Promise<RelayHarness> {
+    const relay = createRelayServer(database);
     await new Promise<void>((resolve) => relay.server.listen(0, resolve));
     const { port } = relay.server.address() as AddressInfo;
     return new RelayHarness(relay, `http://localhost:${port}`);
+  }
+
+  /** The ids of the connections in a chat's room. */
+  async roomMembers(chatId: string): Promise<string[]> {
+    const sockets = await this.relay.relay.in(chatId).fetchSockets();
+    return sockets.map((socket) => socket.id);
   }
 
   /** Connects a client and waits for its `hello`. */

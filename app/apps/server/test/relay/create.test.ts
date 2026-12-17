@@ -1,37 +1,60 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { TokenHash } from "../../src/chats/token-hash";
+import { chats, participants } from "../../src/db/schema";
 import { RelayHarness } from "../support/relay-harness";
 import { Requests } from "../support/requests";
+import { TestDatabase } from "../support/test-database";
 
 const HOUR = 60 * 60 * 1000;
+const database = TestDatabase.open();
 let relay: RelayHarness;
 
 beforeAll(async () => {
-  relay = await RelayHarness.start();
+  relay = await RelayHarness.start(database);
 });
-afterAll(() => relay.stop());
+beforeEach(() => TestDatabase.reset(database));
+afterAll(async () => {
+  await relay.stop();
+  await database.close();
+});
+
+const savedChats = () => database.db.select().from(chats);
+const savedSeats = () => database.db.select().from(participants);
 
 describe("create", () => {
-  it("answers with a chat id and an expiry 24 hours ahead", async () => {
+  it("answers with the saved chat's id and an expiry 24 hours ahead", async () => {
     const { client } = await relay.connect();
-    const before = Date.now();
     const result = await client.emitWithAck("create", Requests.create());
     if (!result.ok) throw new Error(result.error.message);
-    expect(result.chatId).toMatch(/^[A-Za-z0-9_-]{22}$/);
-    expect(result.expiresAt - before).toBeGreaterThanOrEqual(24 * HOUR);
-    expect(result.expiresAt - Date.now()).toBeLessThanOrEqual(24 * HOUR);
+    const [chat] = await savedChats();
+    expect(result.chatId).toBe(chat?.id);
+    expect(result.expiresAt).toBe(chat?.expiresAt?.getTime());
+    expect(result.expiresAt - chat!.createdAt.getTime()).toBe(24 * HOUR);
   });
 
-  it("gives every chat its own id", async () => {
+  it("saves the public bundle and seats the host with the token's hash", async () => {
     const { client } = await relay.connect();
-    const first = await client.emitWithAck("create", Requests.create());
-    const second = await client.emitWithAck("create", Requests.create());
-    expect(first.ok && second.ok && first.chatId !== second.chatId).toBe(true);
+    const request = Requests.create();
+    await client.emitWithAck("create", request);
+    const [chat] = await savedChats();
+    expect(chat?.hostBundle).toEqual(request.bundle);
+    const seats = await savedSeats();
+    expect(seats).toHaveLength(1);
+    expect(seats[0]).toMatchObject({ role: "host", tokenHash: TokenHash.of(request.token) });
   });
 
-  it("refuses a lifetime other than 24 hours", async () => {
+  it("puts the host's connection in the chat's room", async () => {
+    const { client } = await relay.connect();
+    const result = await client.emitWithAck("create", Requests.create());
+    if (!result.ok) throw new Error(result.error.message);
+    expect(await relay.roomMembers(result.chatId)).toEqual([client.id]);
+  });
+
+  it("refuses a lifetime other than 24 hours and saves nothing", async () => {
     const { client } = await relay.connect();
     const result = await client.emitWithAck("create", Requests.create({ lifetimeHours: 6 }));
     expect(result).toMatchObject({ ok: false, error: { code: "LIFETIME_NOT_ALLOWED" } });
+    expect(await savedChats()).toHaveLength(0);
   });
 });
 
@@ -45,11 +68,15 @@ describe("create with a bad payload", () => {
     "a string instead of an object": "create me a chat",
   };
 
-  it.each(Object.entries(badPayloads))("answers BAD_REQUEST for %s", async (_, payload) => {
-    const { client } = await relay.connect();
-    const result = await client.emitWithAck("create", payload as never);
-    expect(result).toMatchObject({ ok: false, error: { code: "BAD_REQUEST" } });
-  });
+  it.each(Object.entries(badPayloads))(
+    "answers BAD_REQUEST for %s and saves nothing",
+    async (_, payload) => {
+      const { client } = await relay.connect();
+      const result = await client.emitWithAck("create", payload as never);
+      expect(result).toMatchObject({ ok: false, error: { code: "BAD_REQUEST" } });
+      expect(await savedChats()).toHaveLength(0);
+    },
+  );
 
   it("ignores a create sent without a callback", async () => {
     const { client } = await relay.connect();

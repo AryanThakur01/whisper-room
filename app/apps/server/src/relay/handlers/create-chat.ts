@@ -1,17 +1,26 @@
+import type { Socket } from "socket.io";
 import type { CreateResult } from "@whisper-room/protocol";
-import { ChatId } from "../../chats/chat-id";
+import type { ChatStore } from "../../chats/chat-store";
+import { TokenHash } from "../../chats/token-hash";
 import type { CreatePayload } from "../payloads";
 import { RelayError } from "../relay-error";
 
 const DEFAULT_LIFETIME_HOURS = 24;
-const HOUR = 60 * 60 * 1000;
 
-/** `create`: answers with a new chat id; storing the chat arrives in slice 1, step 7. */
+/** `create`: saves the chat with its host seat and puts the host in the chat's room. */
 export class CreateChatHandler {
-  async handle(payload: CreatePayload): Promise<CreateResult> {
+  constructor(private readonly chats: ChatStore) {}
+
+  async handle(payload: CreatePayload, socket: Socket): Promise<CreateResult> {
     this.checkLifetime(payload.lifetimeHours);
-    const expiresAt = Date.now() + payload.lifetimeHours * HOUR;
-    return { chatId: ChatId.generate(), expiresAt };
+    const newChat = {
+      bundle: payload.bundle,
+      lifetimeHours: payload.lifetimeHours,
+      tokenHash: TokenHash.of(payload.token),
+    };
+    const { chatId, expiresAt } = await this.chats.create(newChat);
+    await socket.join(chatId);
+    return { chatId, expiresAt: expiresAt.getTime() };
   }
 
   /** Only the default lifetime until lifetime options arrive (slice 4). */
