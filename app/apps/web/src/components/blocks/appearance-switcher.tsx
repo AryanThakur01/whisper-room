@@ -1,7 +1,7 @@
 import { Moon, Sun } from "lucide-react";
 import type { Mode, Theme } from "@/services/appearance/appearance";
 import { cn } from "@/utils/cn";
-import { useAppearance } from "@/services/appearance/use-appearance";
+import { useAppearance } from "@/hooks/use-appearance";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 
 const THEME_LABELS: Record<Theme, string> = {

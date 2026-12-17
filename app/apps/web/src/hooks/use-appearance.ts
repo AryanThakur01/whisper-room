@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { AppearanceStore, type Appearance, type Mode, type Theme } from "./appearance";
+import {
+  AppearanceStore,
+  type Appearance,
+  type Mode,
+  type Theme,
+} from "@/services/appearance/appearance";
 
 /** Current appearance plus setters that apply and remember each change. */
 function useAppearance() {
