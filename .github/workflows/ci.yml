@@ -9,6 +9,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
 
+    # Server tests talk to a real Postgres, like app/docker-compose.yml does locally.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: whisper
+          POSTGRES_PASSWORD: whisper
+          POSTGRES_DB: whisper_room_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U whisper -d whisper_room_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
     defaults:
       run:
         working-directory: app
