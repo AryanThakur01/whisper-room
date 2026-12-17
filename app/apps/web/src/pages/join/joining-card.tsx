@@ -1,15 +1,15 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/elements/card";
+import { Card, CardDescription, CardTitle } from "@/components/elements/card";
 import { WaitingDots } from "@/components/elements/waiting-dots";
 
-/** Stitch screen 03b: shown while the invite is checked and keys are exchanged. */
+/** Shown while the invite is checked and keys are exchanged. */
 function JoiningCard() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Joining room…</CardTitle>
-      </CardHeader>
-      <CardDescription>Setting up private keys on your device.</CardDescription>
+    <Card className="w-full max-w-md items-center gap-4 p-6 text-center sm:p-7">
       <WaitingDots label="Securing the chat" />
+      <div className="flex flex-col gap-2">
+        <CardTitle>Joining room…</CardTitle>
+        <CardDescription>Setting up private keys on your device.</CardDescription>
+      </div>
     </Card>
   );
 }

@@ -1,35 +1,35 @@
 import { useState } from "react";
-import { SplitLayout } from "@/components/blocks/split-layout";
+import { ArrowRight } from "lucide-react";
+import { StageLayout } from "@/components/blocks/stage-layout";
+import { Button } from "@/components/elements/button";
+import { Text } from "@/components/elements/text";
 import type { Invite } from "@/chat/share-link";
-import { ScreenIntro } from "@/pages/shared/screen-intro";
-import { BrokenLinkCard } from "./broken-link-card";
-import { JoinCard } from "./join-card";
+import { Hero, Highlight } from "@/pages/shared/hero";
+import { PrivacyBadges } from "@/pages/shared/privacy-badges";
 import { JoiningCard } from "./joining-card";
 
-const INVITED = {
-  title: "You're invited to a private chat",
-  description: "Messages are end to end encrypted and disappear when the chat ends.",
-};
-
-const BROKEN = {
-  title: "This link isn't complete",
-  description: "Ask the person who sent it to copy the whole link, including the part after #.",
-};
+const ACTION = "w-full sm:w-auto sm:min-w-72";
 
 type JoinPageProps = {
   invite: Invite | null;
   joinChat: { join(invite: Invite): Promise<void> };
 };
 
-/** Join (Stitch screens 03 and 03b): what a guest sees after opening a share link. */
+/** Join: what a guest sees after opening a share link. */
 function JoinPage({ invite, joinChat }: JoinPageProps) {
   const [joining, setJoining] = useState(false);
 
   if (!invite) {
     return (
-      <SplitLayout aside={<ScreenIntro {...BROKEN} />}>
-        <BrokenLinkCard />
-      </SplitLayout>
+      <StageLayout>
+        <Hero
+          title="This link isn't complete"
+          description="Ask the person who sent it to copy the whole link, including the part after #."
+        />
+        <Button asChild size="xl" className={ACTION}>
+          <a href="/">Start your own chat</a>
+        </Button>
+      </StageLayout>
     );
   }
 
@@ -39,9 +39,30 @@ function JoinPage({ invite, joinChat }: JoinPageProps) {
   };
 
   return (
-    <SplitLayout aside={<ScreenIntro {...INVITED} />}>
-      {joining ? <JoiningCard /> : <JoinCard onJoin={join} />}
-    </SplitLayout>
+    <StageLayout>
+      <Hero
+        title={
+          <>
+            You're invited to a <Highlight>private chat</Highlight>
+          </>
+        }
+        description="Messages are end to end encrypted and disappear when the chat ends."
+      />
+      {joining ? (
+        <JoiningCard />
+      ) : (
+        <div className="flex w-full flex-col items-center gap-4">
+          <Button size="xl" onClick={join} className={ACTION}>
+            Join chat
+            <ArrowRight aria-hidden="true" />
+          </Button>
+          <Text variant="body-sm" tone="muted">
+            Keys are made on this device. Nobody else can read your messages.
+          </Text>
+        </div>
+      )}
+      <PrivacyBadges />
+    </StageLayout>
   );
 }
 

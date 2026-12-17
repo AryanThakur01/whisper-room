@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { SplitLayout } from "@/components/blocks/split-layout";
+import { StageLayout } from "@/components/blocks/stage-layout";
 import type { HostedChat, StartChat } from "@/chat/start-chat";
-import { HomeIntro } from "./home-intro";
-import { ShareCard } from "./share-card";
-import { StartCard } from "./start-card";
+import { Hero, Highlight } from "@/pages/shared/hero";
+import { PrivacyBadges } from "@/pages/shared/privacy-badges";
+import { ShareTicket } from "./share-ticket";
+import { StartAction } from "./start-action";
 
 type HomeState =
   | { step: "idle" }
@@ -15,7 +16,7 @@ type HomePageProps = {
   startChat: Pick<StartChat, "run">;
 };
 
-/** Home (Stitch screen 01): start a chat, then share its link. */
+/** Home: start a chat, then share its link. */
 function HomePage({ startChat }: HomePageProps) {
   const [state, setState] = useState<HomeState>({ step: "idle" });
 
@@ -30,17 +31,26 @@ function HomePage({ startChat }: HomePageProps) {
   };
 
   return (
-    <SplitLayout aside={<HomeIntro />}>
+    <StageLayout>
+      <Hero
+        title={
+          <>
+            Private chat <Highlight>from a link.</Highlight>
+          </>
+        }
+        description="End to end encrypted. No account. Nothing stored."
+      />
       {state.step === "ready" ? (
-        <ShareCard link={state.chat.link} />
+        <ShareTicket link={state.chat.link} />
       ) : (
-        <StartCard
+        <StartAction
           starting={state.step === "starting"}
           failed={state.step === "failed"}
           onStart={start}
         />
       )}
-    </SplitLayout>
+      {state.step !== "ready" && <PrivacyBadges />}
+    </StageLayout>
   );
 }
 
