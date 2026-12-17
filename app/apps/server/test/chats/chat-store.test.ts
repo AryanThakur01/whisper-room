@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import type { BundleJson } from "@whisper-room/protocol";
 import { ChatStore } from "../../src/chats/chat-store";
 import { TokenHash } from "../../src/chats/token-hash";
 import { chats, participants } from "../../src/db/schema";
@@ -44,5 +45,44 @@ describe("ChatStore.create", () => {
     const broken = { ...newChat(), tokenHash: Buffer.alloc(31) };
     await expect(store.create(broken)).rejects.toThrow();
     expect(await database.db.select().from(chats)).toHaveLength(0);
+  });
+});
+
+describe("ChatStore.findBundle", () => {
+  async function addGuest(chatId: string) {
+    const guestSeat = { chatId, role: "guest" as const, tokenHash: Buffer.alloc(32, 2) };
+    await database.db.insert(participants).values(guestSeat);
+  }
+
+  async function insertExpiredChat() {
+    const createdAt = new Date(Date.now() - 2 * HOUR);
+    const expiresAt = new Date(Date.now() - HOUR);
+    const row = { hostBundle: {} as BundleJson, lifetimeHours: 1, createdAt, expiresAt };
+    const [chat] = await database.db.insert(chats).values(row).returning();
+    return chat!.id;
+  }
+
+  it("finds a live chat's bundle and expiry, with no guest yet", async () => {
+    const chat = newChat();
+    const { chatId, expiresAt } = await store.create(chat);
+    expect(await store.findBundle(chatId)).toEqual({
+      bundle: chat.bundle,
+      expiresAt,
+      hasGuest: false,
+    });
+  });
+
+  it("says when a guest already holds the seat", async () => {
+    const { chatId } = await store.create(newChat());
+    await addGuest(chatId);
+    expect(await store.findBundle(chatId)).toMatchObject({ hasGuest: true });
+  });
+
+  it("finds nothing for an unknown chat", async () => {
+    expect(await store.findBundle("k7Qz2mPaV0bM2rT8wYc1eH")).toBeNull();
+  });
+
+  it("finds nothing once the chat has expired", async () => {
+    expect(await store.findBundle(await insertExpiredChat())).toBeNull();
   });
 });
