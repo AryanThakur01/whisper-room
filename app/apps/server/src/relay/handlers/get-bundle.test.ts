@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { participants } from "../../src/db/schema";
-import { RelayHarness } from "../support/relay-harness";
-import { Requests } from "../support/requests";
-import { TestDatabase } from "../support/test-database";
+import { participants } from "../../db/schema";
+import { RelayHarness } from "../../../testing/relay-harness";
+import { Requests } from "../../../testing/requests";
+import { TestDatabase } from "../../../testing/test-database";
 
 const UNKNOWN_CHAT = "k7Qz2mPaV0bM2rT8wYc1eH";
 const database = TestDatabase.open();

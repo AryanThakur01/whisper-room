@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PROTOCOL_VERSION } from "@whisper-room/protocol";
-import { RelayHarness } from "./support/relay-harness";
-import { TestDatabase } from "./support/test-database";
+import { RelayHarness } from "../testing/relay-harness";
+import { TestDatabase } from "../testing/test-database";
 
 const database = TestDatabase.open();
 let relay: RelayHarness;

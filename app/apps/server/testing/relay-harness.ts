@@ -1,8 +1,8 @@
 import type { AddressInfo } from "node:net";
 import { io, type Socket } from "socket.io-client";
 import type { ClientEvents, Hello, ServerEvents } from "@whisper-room/protocol";
-import type { Database } from "../../src/db/database";
-import { createRelayServer } from "../../src/server";
+import type { Database } from "../src/db/database";
+import { createRelayServer } from "../src/server";
 
 export type TestClient = Socket<ServerEvents, ClientEvents>;
 

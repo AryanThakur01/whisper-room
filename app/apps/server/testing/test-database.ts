@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { Database } from "../../src/db/database";
+import { Database } from "../src/db/database";
 
 const LOCAL_TEST_DATABASE_URL = "postgres://whisper:whisper@localhost:5432/whisper_room_test";
 

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { TokenHash } from "../../src/chats/token-hash";
+import { TokenHash } from "./token-hash";
 
 const token = () => randomBytes(32).toString("base64url");
 

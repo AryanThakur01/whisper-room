@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { chats, participants } from "../../src/db/schema";
-import { TestDatabase } from "../support/test-database";
+import { chats, participants } from "./schema";
+import { TestDatabase } from "../../testing/test-database";
 
 const HOUR = 60 * 60 * 1000;
 const database = TestDatabase.open();

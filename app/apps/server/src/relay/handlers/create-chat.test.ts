@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { TokenHash } from "../../src/chats/token-hash";
-import { chats, participants } from "../../src/db/schema";
-import { RelayHarness } from "../support/relay-harness";
-import { Requests } from "../support/requests";
-import { TestDatabase } from "../support/test-database";
+import { TokenHash } from "../../chats/token-hash";
+import { chats, participants } from "../../db/schema";
+import { RelayHarness } from "../../../testing/relay-harness";
+import { Requests } from "../../../testing/requests";
+import { TestDatabase } from "../../../testing/test-database";
 
 const HOUR = 60 * 60 * 1000;
 const database = TestDatabase.open();

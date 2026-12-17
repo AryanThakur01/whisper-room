@@ -1,10 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { BundleJson } from "@whisper-room/protocol";
-import { ChatStore } from "../../src/chats/chat-store";
-import { TokenHash } from "../../src/chats/token-hash";
-import { chats, participants } from "../../src/db/schema";
-import { Requests } from "../support/requests";
-import { TestDatabase } from "../support/test-database";
+import { ChatStore } from "./chat-store";
+import { TokenHash } from "./token-hash";
+import { chats, participants } from "../db/schema";
+import { Requests } from "../../testing/requests";
+import { TestDatabase } from "../../testing/test-database";
 
 const HOUR = 60 * 60 * 1000;
 const database = TestDatabase.open();

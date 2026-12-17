@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { TestDatabase } from "../support/test-database";
+import { TestDatabase } from "../../testing/test-database";
 
 const database = TestDatabase.open();
 
