@@ -1,14 +1,31 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { Guest } from "@/services/chat/host-inbox";
 import type { HostedChat } from "@/services/chat/start-chat";
 import { HomePage } from "@/pages/home/home-page";
 
 const LINK = "https://whisperroom.app/r/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
 const CHAT = { link: LINK } as HostedChat;
 
-function renderHome(run: () => Promise<HostedChat>) {
-  render(<HomePage startChat={{ run }} />);
+/** Stands in for the host's inbox; the test announces the guest by hand. */
+class FakeInbox {
+  watched: HostedChat | null = null;
+  private onGuest: ((guest: Guest) => void) | null = null;
+
+  watch(chat: HostedChat, onGuest: (guest: Guest) => void) {
+    this.watched = chat;
+    this.onGuest = onGuest;
+    return () => (this.onGuest = null);
+  }
+
+  guestArrives(guest: Guest) {
+    act(() => this.onGuest?.(guest));
+  }
+}
+
+function renderHome(run: () => Promise<HostedChat>, inbox = new FakeInbox()) {
+  render(<HomePage startChat={{ run }} hostInbox={inbox} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
 
@@ -37,5 +54,14 @@ describe("HomePage", () => {
     await userEvent.click(renderHome(async () => Promise.reject(new Error("offline"))));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't start a chat");
     expect(screen.getByRole("button", { name: "Start a chat" })).toBeEnabled();
+  });
+
+  it("watches for the guest once the chat exists, and says when they join", async () => {
+    const inbox = new FakeInbox();
+    await userEvent.click(renderHome(async () => CHAT, inbox));
+    await screen.findByRole("heading", { name: "Your chat is ready" });
+    expect(inbox.watched).toBe(CHAT);
+    inbox.guestArrives({ name: "Guest" });
+    expect(screen.getByRole("heading", { name: "Guest joined" })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CreateRequest, CreateResult, GetBundleResult, Result } from "@whisper-room/protocol";
+import type {
+  CreateRequest,
+  CreateResult,
+  Delivery,
+  GetBundleResult,
+  JoinRequest,
+  Result,
+} from "@whisper-room/protocol";
 import { RelayClient, type RelaySocket } from "@/services/relay/relay-client";
 import { RelayRequestError } from "@/services/relay/relay-request-error";
 
@@ -38,5 +45,58 @@ describe("RelayClient.getBundle", () => {
     const client = new RelayClient({ emitWithAck } as unknown as RelaySocket);
     expect(await client.getBundle({ chatId: "c" })).toMatchObject(found);
     expect(emitWithAck).toHaveBeenCalledWith("get_bundle", { chatId: "c" });
+  });
+});
+
+describe("RelayClient.join", () => {
+  it("emits join and returns the result", async () => {
+    const joined = { expiresAt: 1, peerOnline: false };
+    const emitWithAck = vi.fn(async () => ({ ok: true as const, ...joined }));
+    const client = new RelayClient({ emitWithAck } as unknown as RelaySocket);
+    const request = { chatId: "c", token: "t", envelope: {} } as JoinRequest;
+    expect(await client.join(request)).toMatchObject(joined);
+    expect(emitWithAck).toHaveBeenCalledWith("join", request);
+  });
+});
+
+describe("RelayClient.onDeliver", () => {
+  const delivery = { chatId: "c", msgId: 1, envelope: {} } as Delivery;
+
+  function clientWithSocket() {
+    let handler: ((delivery: Delivery, confirm: () => void) => void) | undefined;
+    const socket = {
+      on: vi.fn((_event: string, listener: typeof handler) => (handler = listener)),
+      off: vi.fn(),
+    };
+    const client = new RelayClient(socket as unknown as RelaySocket);
+    const push = (confirm: () => void) => handler!(delivery, confirm);
+    return { client, socket, push };
+  }
+
+  it("hands each delivery to the listener, then confirms it", () => {
+    const { client, push } = clientWithSocket();
+    const listener = vi.fn();
+    const confirm = vi.fn();
+    client.onDeliver(listener);
+    push(confirm);
+    expect(listener).toHaveBeenCalledWith(delivery);
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("confirms even when the listener fails, so a bad message isn't delivered again", () => {
+    const { client, push } = clientWithSocket();
+    const confirm = vi.fn();
+    client.onDeliver(() => {
+      throw new Error("can't decrypt");
+    });
+    push(confirm);
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("stops listening when unsubscribed", () => {
+    const { client, socket } = clientWithSocket();
+    const unsubscribe = client.onDeliver(vi.fn());
+    unsubscribe();
+    expect(socket.off).toHaveBeenCalledWith("deliver", socket.on.mock.calls[0]![1]);
   });
 });

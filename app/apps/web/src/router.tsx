@@ -10,7 +10,7 @@ const rootRoute = createRootRoute({ component: Outlet });
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: () => <HomePage startChat={services.startChat} />,
+  component: () => <HomePage startChat={services.startChat} hostInbox={services.hostInbox} />,
 });
 
 const joinRoute = createRoute({

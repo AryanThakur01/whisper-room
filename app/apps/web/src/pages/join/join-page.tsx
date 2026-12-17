@@ -6,6 +6,7 @@ import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
 import { DeadEnd } from "./dead-end";
 import { JoinAction } from "./join-action";
+import { JoinedCard } from "./joined-card";
 import { JoiningCard } from "./joining-card";
 
 // Wording from the Stitch designs (screens 10, 11 and 12).
@@ -29,11 +30,12 @@ const DEAD_ENDS = {
   },
 };
 
-type JoinState = "idle" | "joining" | "unavailable" | keyof typeof DEAD_ENDS;
+type JoinState =
+  "idle" | "joining" | "unavailable" | "joined-online" | "joined-offline" | keyof typeof DEAD_ENDS;
 
 type JoinPageProps = {
   invite: Invite | null;
-  joinChat: { join(invite: Invite): Promise<unknown> };
+  joinChat: { join(invite: Invite): Promise<{ peerOnline: boolean }> };
 };
 
 /** Join: what a guest sees after opening a share link. */
@@ -43,7 +45,8 @@ function JoinPage({ invite, joinChat }: JoinPageProps) {
   const join = async (link: Invite) => {
     setState("joining");
     try {
-      await joinChat.join(link);
+      const { peerOnline } = await joinChat.join(link);
+      setState(peerOnline ? "joined-online" : "joined-offline");
     } catch (error) {
       setState(JoinFailure.of(error));
     }
@@ -58,6 +61,13 @@ function JoinPage({ invite, joinChat }: JoinPageProps) {
     );
   }
 
+  const renderStep = () => {
+    if (state === "joining") return <JoiningCard />;
+    if (state === "joined-online") return <JoinedCard peerOnline />;
+    if (state === "joined-offline") return <JoinedCard peerOnline={false} />;
+    return <JoinAction failed={state === "unavailable"} onJoin={() => join(invite)} />;
+  };
+
   return (
     <StageLayout>
       <Hero
@@ -68,11 +78,7 @@ function JoinPage({ invite, joinChat }: JoinPageProps) {
         }
         description="Messages are end to end encrypted and disappear when the chat ends."
       />
-      {state === "joining" ? (
-        <JoiningCard />
-      ) : (
-        <JoinAction failed={state === "unavailable"} onJoin={() => join(invite)} />
-      )}
+      {renderStep()}
       <PrivacyBadges />
     </StageLayout>
   );

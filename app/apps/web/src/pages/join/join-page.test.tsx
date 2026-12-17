@@ -9,7 +9,9 @@ import { RelayRequestError } from "@/services/relay/relay-request-error";
 const INVITE: Invite = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
 const pending = () => new Promise<never>(() => {});
 
-function renderJoin(invite: Invite | null, join = vi.fn(pending)) {
+type Join = (invite: Invite) => Promise<{ peerOnline: boolean }>;
+
+function renderJoin(invite: Invite | null, join: Join = vi.fn(pending)) {
   render(<JoinPage invite={invite} joinChat={{ join }} />);
   return { join };
 }
@@ -31,6 +33,19 @@ describe("JoinPage", () => {
     await clickJoin();
     expect(join).toHaveBeenCalledWith(INVITE);
     expect(screen.getByRole("heading", { name: "Joining room…" })).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, "They can see you've joined."],
+    [false, "They'll see you've joined when they're back."],
+  ])("shows the guest is in when the host's online status is %s", async (peerOnline, note) => {
+    renderJoin(
+      INVITE,
+      vi.fn(async () => ({ peerOnline })),
+    );
+    await clickJoin();
+    expect(await screen.findByRole("heading", { name: "You're in" })).toBeInTheDocument();
+    expect(screen.getByText(note)).toBeInTheDocument();
   });
 
   it("explains a broken link and offers to start a new chat", () => {

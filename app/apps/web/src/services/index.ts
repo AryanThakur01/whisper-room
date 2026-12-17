@@ -1,3 +1,4 @@
+import { HostInbox } from "@/services/chat/host-inbox";
 import { JoinChat } from "@/services/chat/join-chat";
 import { StartChat } from "@/services/chat/start-chat";
 import { RelayClient } from "@/services/relay/relay-client";
@@ -9,6 +10,7 @@ const relay = RelayClient.connect(config.relayUrl);
 const services = {
   startChat: new StartChat(relay, config.appUrl),
   joinChat: new JoinChat(relay),
+  hostInbox: new HostInbox(relay),
 };
 
 export { services };

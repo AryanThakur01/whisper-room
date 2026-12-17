@@ -3,8 +3,11 @@ import type {
   ClientEvents,
   CreateRequest,
   CreateResult,
+  Delivery,
   GetBundleRequest,
   GetBundleResult,
+  JoinRequest,
+  JoinResult,
   Result,
   ServerEvents,
 } from "@whisper-room/protocol";
@@ -40,6 +43,31 @@ class RelayClient implements ChatCreator {
   async getBundle(request: GetBundleRequest): Promise<GetBundleResult> {
     const result = await this.socket.emitWithAck("get_bundle", request);
     return RelayClient.unwrap(result);
+  }
+
+  async join(request: JoinRequest): Promise<JoinResult> {
+    const result = await this.socket.emitWithAck("join", request);
+    return RelayClient.unwrap(result);
+  }
+
+  /** Hands each delivery to `listener`, then confirms it even if that failed (API spec section 5). */
+  onDeliver(listener: (delivery: Delivery) => void): () => void {
+    const handler = (delivery: Delivery, confirm: () => void) => {
+      try {
+        listener(delivery);
+      } catch (error) {
+        console.error(
+          "A delivery couldn't be handled:",
+          error instanceof Error ? error.message : error,
+        );
+      } finally {
+        confirm();
+      }
+    };
+    this.socket.on("deliver", handler);
+    return () => {
+      this.socket.off("deliver", handler);
+    };
   }
 
   private static unwrap<T>(result: Result<T>): T {
