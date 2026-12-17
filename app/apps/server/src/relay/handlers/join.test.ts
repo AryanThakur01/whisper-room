@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Delivery } from "@whisper-room/protocol";
 import { TokenHash } from "../../chats/token-hash";
 import { participants, queuedMessages } from "../../db/schema";
 import { RelayHarness } from "../../../testing/relay-harness";
@@ -75,6 +76,45 @@ describe("join", () => {
     const { result } = await bobJoins(chatId, token);
     expect(result).toMatchObject({ ok: true });
     expect(await database.db.select().from(queuedMessages)).toHaveLength(1);
+  });
+});
+
+describe("join pushes to Alice", () => {
+  const queued = () => database.db.select().from(queuedMessages);
+
+  it("tells Alice that Bob joined", async () => {
+    const { alice, chatId } = await aliceCreatesChat();
+    const peerJoined = new Promise((resolve) => alice.once("peer_joined", resolve));
+    await bobJoins(chatId);
+    expect(await peerJoined).toEqual({ chatId });
+  });
+
+  it("delivers Bob's first envelope and deletes it once Alice confirms", async () => {
+    const { alice, chatId } = await aliceCreatesChat();
+    const delivered = new Promise<Delivery>((resolve) =>
+      alice.once("deliver", (delivery, confirm) => {
+        resolve(delivery);
+        confirm();
+      }),
+    );
+    const { envelope } = await bobJoins(chatId);
+    expect(await delivered).toMatchObject({ chatId, envelope });
+    await vi.waitFor(async () => expect(await queued()).toHaveLength(0));
+  });
+
+  it("keeps the message queued while Alice hasn't confirmed", async () => {
+    const { alice, chatId } = await aliceCreatesChat();
+    const delivered = new Promise((resolve) => alice.once("deliver", resolve));
+    await bobJoins(chatId);
+    await delivered;
+    expect(await queued()).toHaveLength(1);
+  });
+
+  it("keeps the message queued while Alice is offline", async () => {
+    const { alice, chatId } = await aliceCreatesChat();
+    alice.disconnect();
+    await bobJoins(chatId);
+    expect(await queued()).toHaveLength(1);
   });
 });
 

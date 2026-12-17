@@ -1,6 +1,7 @@
 import type { CreateRequest, CreateResult } from "./create";
 import type { GetBundleRequest, GetBundleResult } from "./get-bundle";
 import type { JoinRequest, JoinResult } from "./join";
+import type { Delivery, PeerJoined } from "./pushes";
 import type { Result } from "./result";
 
 export interface Hello {
@@ -21,4 +22,7 @@ export interface ClientEvents {
 /** Events the relay pushes to a client. */
 export interface ServerEvents {
   hello: (hello: Hello) => void;
+  peer_joined: (event: PeerJoined) => void;
+  // The client calls `confirm` after handling it, even if decryption failed (API spec section 5).
+  deliver: (delivery: Delivery, confirm: () => void) => void;
 }

@@ -2,12 +2,16 @@ import type { Socket } from "socket.io";
 import type { JoinResult } from "@whisper-room/protocol";
 import type { ChatStore } from "../../chats/chat-store";
 import { TokenHash } from "../../chats/token-hash";
+import type { Courier } from "../courier";
 import type { JoinPayload } from "../payloads";
 import { RelayError } from "../relay-error";
 
-/** `join`: seats the guest, queues their first envelope and puts them in the chat's room. */
+/** `join`: seats the guest, puts them in the chat's room and hands the host their first envelope. */
 export class JoinHandler {
-  constructor(private readonly chats: ChatStore) {}
+  constructor(
+    private readonly chats: ChatStore,
+    private readonly courier: Courier,
+  ) {}
 
   async handle(payload: JoinPayload, socket: Socket): Promise<JoinResult> {
     const guest = {
@@ -26,6 +30,8 @@ export class JoinHandler {
     // The host is online when their connection is already in the chat's room.
     const hostSockets = await socket.nsp.in(payload.chatId).fetchSockets();
     await socket.join(payload.chatId);
+    this.courier.announceJoin(socket, payload.chatId);
+    await this.courier.deliverQueued(socket, payload.chatId, "host");
     return { expiresAt: outcome.expiresAt.getTime(), peerOnline: hostSockets.length > 0 };
   }
 }
