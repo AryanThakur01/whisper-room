@@ -8,6 +8,7 @@ import {
   type JoinRequest,
   type JoinResult,
 } from "@whisper-room/protocol";
+import type { ChatSessions } from "./chat-sessions";
 import { ParticipantToken } from "./participant-token";
 import { Payload } from "./payload";
 import type { Invite } from "./share-link";
@@ -20,37 +21,34 @@ interface GuestRelay {
   join(request: JoinRequest): Promise<JoinResult>;
 }
 
-/** Everything the guest holds once seated in the chat. */
+/** What the Join screen needs; the ratchet and token stay in the session store. */
 interface GuestChat {
   chatId: string;
   expiresAt: number;
-  token: string;
-  session: DoubleRatchet;
   peerOnline: boolean;
 }
 
 /** The guest's "Join chat": check the host's keys, open an encrypted session, take the seat. */
 class JoinChat {
-  constructor(private readonly relay: GuestRelay) {}
+  constructor(
+    private readonly relay: GuestRelay,
+    private readonly sessions: ChatSessions,
+  ) {}
 
   async join(invite: Invite): Promise<GuestChat> {
     const { bundle } = await this.relay.getBundle({ chatId: invite.chatId });
     const hostBundle = PreKeyBundle.fromJSON(bundle);
     // Throws KeyMismatchError before any key agreement if the keys aren't the link's host.
     const handshake = X3dhInitiator.start(hostBundle, invite.fingerprint);
-    const session = DoubleRatchet.initiator(handshake);
+    const ratchet = DoubleRatchet.initiator(handshake);
 
     const profile = Payload.encode({ t: "profile", name: NO_NAME_YET });
-    const envelope = new Envelope(session.encrypt(profile), handshake.header).toJSON();
+    const envelope = new Envelope(ratchet.encrypt(profile), handshake.header).toJSON();
     const token = ParticipantToken.generate();
-    const seat = await this.relay.join({ chatId: invite.chatId, token, envelope });
-    return {
-      chatId: invite.chatId,
-      expiresAt: seat.expiresAt,
-      token,
-      session,
-      peerOnline: seat.peerOnline,
-    };
+    const { chatId } = invite;
+    const { expiresAt, peerOnline } = await this.relay.join({ chatId, token, envelope });
+    this.sessions.save({ role: "guest", chatId, token, expiresAt, peer: null, ratchet });
+    return { chatId, expiresAt, peerOnline };
   }
 }
 

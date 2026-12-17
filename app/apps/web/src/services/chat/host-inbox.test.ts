@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { HostKeys, type Delivery } from "@whisper-room/protocol";
+import { ChatSessions } from "./chat-sessions";
 import { GuestMessages } from "./guest-messages.test-helper";
 import { HostInbox } from "./host-inbox";
-import type { HostedChat } from "./start-chat";
+import { HostSession } from "./host-session";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 
@@ -23,12 +24,13 @@ class FakeDeliveries {
 
 function setUp() {
   const hostKeys = HostKeys.generate();
-  const chat = { chatId: CHAT_ID, hostKeys } as HostedChat;
+  const sessions = new ChatSessions();
+  const channel = new HostSession(hostKeys);
+  sessions.save({ role: "host", chatId: CHAT_ID, token: "t", expiresAt: 1, peer: null, channel });
   const relay = new FakeDeliveries();
   const onGuest = vi.fn();
-  const stop = new HostInbox(relay).watch(chat, onGuest);
-  const guest = new GuestMessages(hostKeys);
-  return { relay, onGuest, stop, guest };
+  const stop = new HostInbox(relay, sessions).watch({ chatId: CHAT_ID }, onGuest);
+  return { relay, sessions, onGuest, stop, guest: GuestMessages.for(hostKeys) };
 }
 
 describe("HostInbox", () => {
@@ -36,6 +38,12 @@ describe("HostInbox", () => {
     const { relay, onGuest, guest } = setUp();
     relay.push({ chatId: CHAT_ID, msgId: 1, envelope: guest.next({ t: "profile", name: "" }) });
     expect(onGuest).toHaveBeenCalledWith({ name: "Guest" });
+  });
+
+  it("records the guest on the host's session", () => {
+    const { relay, sessions, guest } = setUp();
+    relay.push({ chatId: CHAT_ID, msgId: 1, envelope: guest.next({ t: "profile", name: "" }) });
+    expect(sessions.get(CHAT_ID)?.peer).toEqual({ name: "Guest" });
   });
 
   it("ignores deliveries for other chats", () => {

@@ -9,13 +9,13 @@ const PROFILE = { t: "profile", name: "" } as const;
 describe("HostSession", () => {
   it("finishes the handshake from the guest's first envelope and decrypts it", () => {
     const hostKeys = HostKeys.generate();
-    const guest = new GuestMessages(hostKeys);
+    const guest = GuestMessages.for(hostKeys);
     expect(new HostSession(hostKeys).receive(guest.next(PROFILE))).toEqual(PROFILE);
   });
 
   it("keeps decrypting with the same session afterwards", () => {
     const hostKeys = HostKeys.generate();
-    const guest = new GuestMessages(hostKeys);
+    const guest = GuestMessages.for(hostKeys);
     const session = new HostSession(hostKeys);
     session.receive(guest.next(PROFILE));
     const renamed = { t: "profile", name: "Bob" } as const;
@@ -24,7 +24,7 @@ describe("HostSession", () => {
 
   it("refuses a first envelope without the handshake", () => {
     const hostKeys = HostKeys.generate();
-    const guest = new GuestMessages(hostKeys);
+    const guest = GuestMessages.for(hostKeys);
     guest.next(PROFILE);
     expect(() => new HostSession(hostKeys).receive(guest.next(PROFILE))).toThrow();
   });

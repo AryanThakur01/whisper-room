@@ -1,4 +1,6 @@
 import { HostKeys, type CreateRequest, type CreateResult } from "@whisper-room/protocol";
+import type { ChatSessions } from "./chat-sessions";
+import { HostSession } from "./host-session";
 import { ParticipantToken } from "./participant-token";
 import { ShareLink } from "./share-link";
 
@@ -9,10 +11,9 @@ interface ChatCreator {
   createChat(request: CreateRequest): Promise<CreateResult>;
 }
 
+/** What the Home screen needs; the keys stay in the session store, never in page state. */
 interface HostedChat extends CreateResult {
   link: string;
-  token: string;
-  hostKeys: HostKeys;
 }
 
 /** The host's "Start a chat": fresh keys, the public bundle to the relay, the link back. */
@@ -20,6 +21,7 @@ class StartChat {
   constructor(
     private readonly relay: ChatCreator,
     private readonly origin: string,
+    private readonly sessions: ChatSessions,
   ) {}
 
   async run(): Promise<HostedChat> {
@@ -27,9 +29,12 @@ class StartChat {
     const token = ParticipantToken.generate();
     const bundle = hostKeys.toBundle().toJSON();
     const request = { lifetimeHours: DEFAULT_LIFETIME_HOURS, bundle, token };
-    const created = await this.relay.createChat(request);
-    const link = ShareLink.build(this.origin, created.chatId, hostKeys.fingerprint);
-    return { ...created, link, token, hostKeys };
+    const { chatId, expiresAt } = await this.relay.createChat(request);
+
+    const channel = new HostSession(hostKeys);
+    this.sessions.save({ role: "host", chatId, token, expiresAt, peer: null, channel });
+    const link = ShareLink.build(this.origin, chatId, hostKeys.fingerprint);
+    return { chatId, expiresAt, link };
   }
 }
 

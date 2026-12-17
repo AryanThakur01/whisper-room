@@ -3,6 +3,7 @@ import {
   Envelope,
   PreKeyBundle,
   X3dhInitiator,
+  type BundleJson,
   type EnvelopeJson,
   type HostKeys,
 } from "@whisper-room/protocol";
@@ -14,10 +15,13 @@ class GuestMessages {
   private readonly handshake;
   private sentFirst = false;
 
-  constructor(hostKeys: HostKeys) {
-    const bundle = PreKeyBundle.fromJSON(hostKeys.toBundle().toJSON());
-    this.handshake = X3dhInitiator.start(bundle, hostKeys.fingerprint);
+  constructor(bundle: BundleJson, fingerprint: string) {
+    this.handshake = X3dhInitiator.start(PreKeyBundle.fromJSON(bundle), fingerprint);
     this.session = DoubleRatchet.initiator(this.handshake);
+  }
+
+  static for(hostKeys: HostKeys): GuestMessages {
+    return new GuestMessages(hostKeys.toBundle().toJSON(), hostKeys.fingerprint);
   }
 
   /** The first envelope carries the X3DH header; later ones don't. */

@@ -11,6 +11,7 @@ import {
   type JoinRequest,
   type JoinResult,
 } from "@whisper-room/protocol";
+import { ChatSessions } from "@/services/chat/chat-sessions";
 import { JoinChat } from "@/services/chat/join-chat";
 import { Payload } from "@/services/chat/payload";
 import type { Invite } from "@/services/chat/share-link";
@@ -38,7 +39,8 @@ class AliceRelay {
 function setUp() {
   const relay = new AliceRelay();
   const invite: Invite = { chatId: CHAT_ID, fingerprint: relay.alice.fingerprint };
-  return { relay, invite, joinChat: new JoinChat(relay) };
+  const sessions = new ChatSessions();
+  return { relay, invite, sessions, joinChat: new JoinChat(relay, sessions) };
 }
 
 describe("JoinChat", () => {
@@ -55,7 +57,7 @@ describe("JoinChat", () => {
     expect(join?.chatId).toBe(CHAT_ID);
     expect(join?.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(join?.envelope.x3dh).toBeDefined();
-    expect(guest).toMatchObject({ chatId: CHAT_ID, expiresAt: EXPIRES_AT, token: join?.token });
+    expect(guest).toEqual({ chatId: CHAT_ID, expiresAt: EXPIRES_AT, peerOnline: true });
   });
 
   it("says whether the host is online", async () => {
@@ -89,5 +91,32 @@ describe("JoinChat", () => {
       expiresAt: EXPIRES_AT,
     });
     await expect(joinChat.join(invite)).rejects.toThrow(KeyMismatchError);
+  });
+
+  it("keeps the guest's session in memory, with the token it joined with", async () => {
+    const { relay, invite, sessions, joinChat } = setUp();
+    await joinChat.join(invite);
+    const session = sessions.get(CHAT_ID);
+    expect(session).toMatchObject({ role: "guest", token: relay.joins[0]!.token, peer: null });
+    expect(session?.expiresAt).toBe(EXPIRES_AT);
+  });
+
+  it("keeps a ratchet that decrypts the host's reply", async () => {
+    const { relay, invite, sessions, joinChat } = setUp();
+    await joinChat.join(invite);
+    const first = Envelope.fromJSON(relay.joins[0]!.envelope);
+    const aliceSession = DoubleRatchet.responder(X3dhResponder.accept(relay.alice, first.x3dh!));
+    aliceSession.decrypt(first.message);
+    const reply = aliceSession.encrypt(Payload.encode({ t: "profile", name: "Alice" }));
+    const session = sessions.get(CHAT_ID);
+    if (session?.role !== "guest") throw new Error("No guest session");
+    expect(Payload.decode(session.ratchet.decrypt(reply))).toEqual({ t: "profile", name: "Alice" });
+  });
+
+  it("keeps nothing when the keys don't match", async () => {
+    const { sessions, joinChat } = setUp();
+    const forged: Invite = { chatId: CHAT_ID, fingerprint: HostKeys.generate().fingerprint };
+    await expect(joinChat.join(forged)).rejects.toThrow(KeyMismatchError);
+    expect(sessions.get(CHAT_ID)).toBeUndefined();
   });
 });

@@ -1,14 +1,13 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import {
-  PreKeyBundle,
-  Sodium,
-  type CreateRequest,
-  type CreateResult,
-} from "@whisper-room/protocol";
-import { StartChat } from "@/services/chat/start-chat";
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { PreKeyBundle, type CreateRequest, type CreateResult } from "@whisper-room/protocol";
+import { ChatSessions } from "./chat-sessions";
+import { GuestMessages } from "./guest-messages.test-helper";
+import { StartChat } from "./start-chat";
 
 const ORIGIN = "https://whisperroom.app";
 const CREATED: CreateResult = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", expiresAt: 1_765_800_000_000 };
+const PROFILE = { t: "profile", name: "" } as const;
 
 /** Stands in for the relay and remembers what it was asked. */
 class RecordingRelay {
@@ -22,34 +21,48 @@ class RecordingRelay {
 
 async function startChat() {
   const relay = new RecordingRelay();
-  const chat = await new StartChat(relay, ORIGIN).run();
-  return { chat, request: relay.requests[0]! };
+  const sessions = new ChatSessions();
+  const chat = await new StartChat(relay, ORIGIN, sessions).run();
+  const fingerprint = new URL(chat.link).hash.slice(1);
+  return { chat, sessions, fingerprint, request: relay.requests[0]! };
 }
 
-beforeAll(() => Sodium.init());
-
 describe("StartChat", () => {
-  it("sends the public bundle of the keys it keeps", async () => {
-    const { chat, request } = await startChat();
-    expect(request.bundle).toEqual(chat.hostKeys.toBundle().toJSON());
+  it("returns the relay's chat id and expiry with the share link", async () => {
+    const { chat, fingerprint } = await startChat();
+    expect(chat).toMatchObject(CREATED);
+    expect(chat.link).toBe(`${ORIGIN}/r/${CREATED.chatId}#${fingerprint}`);
   });
 
   it("builds a link whose fingerprint verifies the bundle it sent", async () => {
-    const { chat, request } = await startChat();
-    const fingerprint = new URL(chat.link).hash.slice(1);
+    const { request, fingerprint } = await startChat();
     expect(() => PreKeyBundle.fromJSON(request.bundle).verify(fingerprint)).not.toThrow();
   });
 
-  it("asks for 24 hours with a fresh 32 byte token", async () => {
-    const { chat, request } = await startChat();
+  it("asks for the default 24 hour lifetime with a fresh 32 byte token", async () => {
+    const { request } = await startChat();
     expect(request.lifetimeHours).toBe(24);
     expect(request.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(chat.token).toBe(request.token);
   });
 
-  it("returns the relay's chat id and expiry with the share link", async () => {
-    const { chat } = await startChat();
-    expect(chat).toMatchObject(CREATED);
-    expect(chat.link).toBe(`${ORIGIN}/r/${CREATED.chatId}#${chat.hostKeys.fingerprint}`);
+  it("never sends private keys", async () => {
+    const { request } = await startChat();
+    const fields = Object.keys(request.bundle).sort();
+    expect(fields).toEqual(["identityKey", "oneTimePreKey", "signedPreKey"]);
+  });
+
+  it("keeps the host's session in memory, with the token it sent and no guest yet", async () => {
+    const { sessions, request } = await startChat();
+    const session = sessions.get(CREATED.chatId);
+    expect(session).toMatchObject({ role: "host", token: request.token, peer: null });
+    expect(session?.expiresAt).toBe(CREATED.expiresAt);
+  });
+
+  it("keeps the private keys that match the bundle it sent", async () => {
+    const { sessions, request, fingerprint } = await startChat();
+    const guest = new GuestMessages(request.bundle, fingerprint);
+    const session = sessions.get(CREATED.chatId);
+    if (session?.role !== "host") throw new Error("No host session");
+    expect(session.channel.receive(guest.next(PROFILE))).toEqual(PROFILE);
   });
 });
