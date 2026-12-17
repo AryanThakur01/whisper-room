@@ -10,3 +10,29 @@ describe("ShareLink", () => {
     expect(link).toBe(`https://whisperroom.app/r/${CHAT_ID}#${FINGERPRINT}`);
   });
 });
+
+describe("ShareLink.parse", () => {
+  const link = `https://whisperroom.app/r/${CHAT_ID}#${FINGERPRINT}`;
+
+  it("reads the chat id and the fingerprint back out of a link", () => {
+    expect(ShareLink.parse(link)).toEqual({ chatId: CHAT_ID, fingerprint: FINGERPRINT });
+  });
+
+  it("reads what build() wrote", () => {
+    const built = ShareLink.build("http://localhost:5173", CHAT_ID, FINGERPRINT);
+    expect(ShareLink.parse(built)).toEqual({ chatId: CHAT_ID, fingerprint: FINGERPRINT });
+  });
+
+  it.each([
+    ["no fingerprint", `https://whisperroom.app/r/${CHAT_ID}`],
+    ["a cut-off fingerprint", `https://whisperroom.app/r/${CHAT_ID}#Xf3a9Lq0`],
+    ["a short chat id", `https://whisperroom.app/r/k7Qz#${FINGERPRINT}`],
+    [
+      "a character outside base64url",
+      `https://whisperroom.app/r/${CHAT_ID}#Xf3a9Lq0VbM2rT8wYc1e!g`,
+    ],
+    ["another path", `https://whisperroom.app/components#${FINGERPRINT}`],
+  ])("returns null for %s", (_, broken) => {
+    expect(ShareLink.parse(broken)).toBeNull();
+  });
+});

@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { AppHeader } from "@/components/blocks/app-header";
-import { PageBackdrop } from "@/components/blocks/page-backdrop";
+import { SplitLayout } from "@/components/blocks/split-layout";
 import type { HostedChat, StartChat } from "@/chat/start-chat";
 import { HomeIntro } from "./home-intro";
 import { ShareCard } from "./share-card";
@@ -31,24 +30,17 @@ function HomePage({ startChat }: HomePageProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <PageBackdrop />
-      <AppHeader />
-      <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-4 pb-12 sm:px-8 lg:grid-cols-12">
-        <HomeIntro className="lg:col-span-7" />
-        <div className="lg:col-span-5">
-          {state.step === "ready" ? (
-            <ShareCard link={state.chat.link} />
-          ) : (
-            <StartCard
-              starting={state.step === "starting"}
-              failed={state.step === "failed"}
-              onStart={start}
-            />
-          )}
-        </div>
-      </main>
-    </div>
+    <SplitLayout aside={<HomeIntro />}>
+      {state.step === "ready" ? (
+        <ShareCard link={state.chat.link} />
+      ) : (
+        <StartCard
+          starting={state.step === "starting"}
+          failed={state.step === "failed"}
+          onStart={start}
+        />
+      )}
+    </SplitLayout>
   );
 }
 

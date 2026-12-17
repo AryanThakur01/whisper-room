@@ -1,41 +1,16 @@
-import { Clock, Lock, Trash2 } from "lucide-react";
 import { Card } from "@/components/elements/card";
-import { IconBadge } from "@/components/elements/icon-badge";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/lib/cn";
-
-const FACTS = [
-  { tone: "lavender", Icon: Lock, label: "No account needed" },
-  { tone: "mint", Icon: Trash2, label: "Nothing is stored" },
-  { tone: "peach", Icon: Clock, label: "Ends when time runs out" },
-] as const;
+import { ScreenIntro } from "@/pages/shared/screen-intro";
 
 const STEPS = ["Start", "Share the link", "Talk"];
 
-/** The pitch beside the start card: headline, privacy facts, how it works. */
-function HomeIntro({ className }: { className?: string }) {
+/** Home's left column: the pitch plus how it works in three steps. */
+function HomeIntro() {
   return (
-    <section className={cn("flex flex-col gap-8", className)}>
-      <div className="flex flex-col gap-4">
-        <Text variant="display" wrap="balance">
-          Private chat from a link.
-        </Text>
-        <Text variant="body-lg" tone="muted" wrap="pretty">
-          End to end encrypted. No account. Nothing stored.
-        </Text>
-      </div>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {FACTS.map(({ tone, Icon, label }) => (
-          <Card key={label} asChild size="tile" tone={tone}>
-            <li>
-              <IconBadge>
-                <Icon />
-              </IconBadge>
-              <Text variant="label">{label}</Text>
-            </li>
-          </Card>
-        ))}
-      </ul>
+    <ScreenIntro
+      title="Private chat from a link."
+      description="End to end encrypted. No account. Nothing stored."
+    >
       <Card size="tile" className="hidden flex-row items-center gap-4 lg:flex">
         {STEPS.map((step, index) => (
           <div key={step} className="flex flex-1 items-center gap-3 last:flex-none">
@@ -53,7 +28,7 @@ function HomeIntro({ className }: { className?: string }) {
           </div>
         ))}
       </Card>
-    </section>
+    </ScreenIntro>
   );
 }
 
