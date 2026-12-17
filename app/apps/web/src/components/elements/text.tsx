@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 const textVariants = cva("", {
   variants: {
     variant: {
+      hero: "text-hero-sm md:text-hero",
       display: "text-display-sm md:text-display",
       headline: "text-headline-sm md:text-headline",
       heading: "text-heading",
@@ -18,6 +19,7 @@ const textVariants = cva("", {
       "label-sm": "text-label-sm",
       code: "font-mono text-code",
       "code-sm": "font-mono text-code-sm",
+      inherit: "",
     },
     tone: {
       default: "text-ink",
@@ -51,6 +53,7 @@ const textVariants = cva("", {
 type TextVariant = NonNullable<VariantProps<typeof textVariants>["variant"]>;
 
 const defaultElement: Record<TextVariant, ElementType> = {
+  hero: "h1",
   display: "h1",
   headline: "h2",
   heading: "h3",
@@ -63,6 +66,7 @@ const defaultElement: Record<TextVariant, ElementType> = {
   "label-sm": "span",
   code: "code",
   "code-sm": "code",
+  inherit: "span",
 };
 
 type TextProps = ComponentProps<"p"> &

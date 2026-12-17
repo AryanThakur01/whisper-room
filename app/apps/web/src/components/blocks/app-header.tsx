@@ -1,8 +1,8 @@
 import { Lock } from "lucide-react";
 import { Chip } from "@/components/elements/chip";
-import { IconBadge } from "@/components/elements/icon-badge";
 import { Text } from "@/components/elements/text";
 import { cn } from "@/lib/cn";
+import { AppMark } from "./app-mark";
 
 /** Logo and the encryption promise, at the top of every screen. */
 function AppHeader({ className }: { className?: string }) {
@@ -13,9 +13,7 @@ function AppHeader({ className }: { className?: string }) {
   return (
     <header data-slot="app-header" className={classes}>
       <div className="flex items-center gap-3">
-        <IconBadge className="shadow-raised-xs">
-          <Lock />
-        </IconBadge>
+        <AppMark />
         <Text variant="title" as="span">
           Whisper Room
         </Text>

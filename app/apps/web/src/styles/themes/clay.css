@@ -20,6 +20,19 @@
   --offline: light-dark(#9a95ac, #6e6783);
   --focus: light-dark(#5b3fd9, #a897ff);
   --scrim: light-dark(rgb(31 26 51 / 0.4), rgb(0 0 0 / 0.6));
+  --accent-fill: linear-gradient(
+    160deg,
+    light-dark(#8a72f7, #c7bbff),
+    light-dark(#5b3fd9, #a897ff) 55%,
+    light-dark(#4429bf, #8d78f2)
+  );
+  --danger-fill: linear-gradient(
+    160deg,
+    light-dark(#e0634d, #ffab99),
+    light-dark(#c2412d, #ff8a73) 55%,
+    light-dark(#a3321f, #f0705a)
+  );
+  --scene-opacity: 1;
 
   --blob-1: light-dark(#dcd3f5, #3b2f6b);
   --blob-2: light-dark(#cdebdd, #1f4337);

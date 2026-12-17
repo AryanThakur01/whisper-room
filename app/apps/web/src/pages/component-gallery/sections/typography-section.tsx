@@ -2,6 +2,7 @@ import { Text, type TextVariant } from "@/components/elements/text";
 import { GallerySection, Specimen } from "../gallery-section";
 
 const SAMPLES: [TextVariant, string][] = [
+  ["hero", "Private chat."],
   ["display", "Private chat from a link."],
   ["headline", "Your chat is ready"],
   ["heading", "New Whisper Room"],

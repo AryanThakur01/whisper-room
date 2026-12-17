@@ -42,6 +42,14 @@
 
 /* Type scale shared by every theme; the Text component is the only consumer. */
 @theme {
+  --text-hero: 3.75rem;
+  --text-hero--line-height: 3.875rem;
+  --text-hero--letter-spacing: -0.035em;
+  --text-hero--font-weight: 700;
+  --text-hero-sm: 2.5rem;
+  --text-hero-sm--line-height: 2.625rem;
+  --text-hero-sm--letter-spacing: -0.03em;
+  --text-hero-sm--font-weight: 700;
   --text-display: 3rem;
   --text-display--line-height: 3.5rem;
   --text-display--letter-spacing: -0.02em;
@@ -96,6 +104,17 @@
   --ease-clay: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-slide: cubic-bezier(0.25, 1, 0.5, 1);
   --animate-bounce-dot: bounce-dot 1.4s ease-in-out infinite;
+  --animate-float: float 9s ease-in-out infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-14px) rotate(4deg);
+    }
+  }
 
   @keyframes bounce-dot {
     0%,
@@ -114,6 +133,15 @@
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;
   }
+}
+
+/* Puffy gradient fills; flat in themes that don't use gradients. */
+@utility accent-fill {
+  background-image: var(--accent-fill);
+}
+
+@utility danger-fill {
+  background-image: var(--danger-fill);
 }
 
 @utility clay-motion {

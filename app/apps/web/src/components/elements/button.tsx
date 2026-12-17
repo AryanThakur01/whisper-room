@@ -7,18 +7,18 @@ const buttonVariants = cva(
   [
     "focus-ring clay-motion inline-flex shrink-0 cursor-pointer items-center justify-center gap-2",
     "whitespace-nowrap rounded-control select-none [&_svg]:size-5 [&_svg]:shrink-0",
-    "disabled:pointer-events-none disabled:bg-surface-disabled disabled:text-ink-disabled disabled:shadow-none",
+    "disabled:pointer-events-none disabled:bg-surface-disabled disabled:bg-none disabled:text-ink-disabled disabled:shadow-none",
   ],
   {
     variants: {
       variant: {
         primary: [
-          "bg-accent text-on-accent shadow-solid",
+          "accent-fill bg-accent text-on-accent shadow-solid",
           "hover:shadow-solid-hover",
           "active:scale-(--motion-press) active:shadow-solid-pressed",
         ],
         danger: [
-          "bg-danger text-on-danger shadow-solid",
+          "danger-fill bg-danger text-on-danger shadow-solid",
           "hover:shadow-solid-hover",
           "active:scale-(--motion-press) active:shadow-solid-pressed",
         ],
@@ -33,6 +33,7 @@ const buttonVariants = cva(
         sm: "h-10 px-4 text-label",
         md: "h-12 px-6 text-label-lg",
         lg: "h-14 px-8 text-label-lg",
+        xl: "h-16 px-10 text-title [&_svg]:size-6",
         icon: "size-12",
       },
       fullWidth: {

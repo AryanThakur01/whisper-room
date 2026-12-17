@@ -3,7 +3,7 @@ import { Button } from "@/components/elements/button";
 import { GallerySection, Specimen } from "../gallery-section";
 
 const VARIANTS = ["primary", "secondary", "danger", "ghost"] as const;
-const SIZES = ["sm", "md", "lg"] as const;
+const SIZES = ["sm", "md", "lg", "xl"] as const;
 
 function ActionsSection() {
   return (
