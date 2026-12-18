@@ -9,13 +9,19 @@ const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 
 function storeWith(session: Partial<ChatSession> = {}) {
   const sessions = new ChatSessions();
-  const base = { chatId: CHAT_ID, role: "host" as const, token: "t", expiresAt: 1, peer: null };
+  const expiresAt = NOW + 5 * HOUR + 12 * MINUTE;
+  const base = { chatId: CHAT_ID, role: "host" as const, token: "t", expiresAt, peer: null };
   sessions.save({ ...base, messages: [], channel: {} as ChatChannel, ...session });
   return sessions;
 }
 
-function renderChat(sessions: ChatSessions, onSend = vi.fn()) {
-  render(<ChatPage chatId={CHAT_ID} sessions={sessions} onSend={onSend} />);
+const NOW = 1_765_800_000_000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+function renderChat(sessions: ChatSessions, onSend = vi.fn(), now = NOW) {
+  const clock = { now: () => now };
+  render(<ChatPage chatId={CHAT_ID} sessions={sessions} clock={clock} onSend={onSend} />);
   return { onSend };
 }
 
@@ -69,6 +75,37 @@ describe("ChatPage", () => {
     renderChat(new ChatSessions());
     const title = "This chat isn't open here";
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
+  });
+
+  it("shows how long the chat has left", () => {
+    renderChat(storeWith());
+    expect(screen.getByText("Ends in 5 h 12 m")).toBeInTheDocument();
+    expect(screen.queryByText(/ends in 5 minutes/)).not.toBeInTheDocument();
+  });
+
+  it("warns in the last five minutes", () => {
+    renderChat(storeWith({ expiresAt: NOW + 4 * MINUTE }));
+    const warning = "This chat ends in 5 minutes. Messages will disappear.";
+    expect(screen.getByText(warning)).toBeInTheDocument();
+  });
+
+  it("ends the chat itself when its time runs out, and says it expired", () => {
+    const sessions = storeWith({ expiresAt: NOW - 1 });
+    renderChat(sessions);
+    expect(sessions.get(CHAT_ID)).toBeUndefined();
+    const title = "This chat has expired";
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByText("Its time ran out, so everything was erased.")).toBeInTheDocument();
+  });
+
+  it("shows the expired screen when the relay ends the chat", () => {
+    const sessions = storeWith();
+    renderChat(sessions);
+    act(() => sessions.end(CHAT_ID, "expired"));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "This chat has expired" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
 });

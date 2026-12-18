@@ -43,7 +43,9 @@ const chatRoute = createRoute({
   component: function ChatRoute() {
     const { chatId } = chatRoute.useParams();
     const send = (text: string) => void services.outbox.send(chatId, text);
-    return <ChatPage chatId={chatId} sessions={services.sessions} onSend={send} />;
+    return (
+      <ChatPage chatId={chatId} sessions={services.sessions} clock={services.clock} onSend={send} />
+    );
   },
 });
 
