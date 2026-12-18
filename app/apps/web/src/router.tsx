@@ -32,15 +32,13 @@ const joinRoute = createRoute({
   ),
 });
 
-// Sending arrives in slice 3, pieces 3.2 to 3.5; until then the message box goes nowhere.
-const ignoreUntilSending = () => {};
-
 const chatRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/chat/$chatId",
   component: function ChatRoute() {
     const { chatId } = chatRoute.useParams();
-    return <ChatPage chatId={chatId} sessions={services.sessions} onSend={ignoreUntilSending} />;
+    const send = (text: string) => void services.outbox.send(chatId, text);
+    return <ChatPage chatId={chatId} sessions={services.sessions} onSend={send} />;
   },
 });
 
