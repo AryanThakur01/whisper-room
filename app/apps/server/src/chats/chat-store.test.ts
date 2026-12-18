@@ -156,3 +156,25 @@ describe("ChatStore.join", () => {
     expect(await queued()).toHaveLength(1);
   });
 });
+
+describe("ChatStore.deleteExpired", () => {
+  it("deletes only chats whose time is up, with their seats and messages, and names them", async () => {
+    const { chatId: expired } = await store.create(newChat());
+    const { chatId: live } = await store.create(newChat());
+    const envelope = Requests.firstEnvelope();
+    await store.join({ chatId: expired, tokenHash: Buffer.alloc(32, 2), envelope });
+    await TestDatabase.backdate(database, expired);
+
+    expect(await store.deleteExpired()).toEqual([expired]);
+    const remaining = await database.db.select().from(chats);
+    expect(remaining.map((chat) => chat.id)).toEqual([live]);
+    const seats = await database.db.select().from(participants);
+    expect(seats.map((seat) => seat.chatId)).toEqual([live]);
+    expect(await database.db.select().from(queuedMessages)).toHaveLength(0);
+  });
+
+  it("deletes nothing while every chat is live", async () => {
+    await store.create(newChat());
+    expect(await store.deleteExpired()).toEqual([]);
+  });
+});

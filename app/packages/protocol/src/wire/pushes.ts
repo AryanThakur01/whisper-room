@@ -11,3 +11,8 @@ export interface Delivery {
   msgId: number;
   envelope: EnvelopeJson;
 }
+
+/** Pushed to everyone in a chat when its time runs out; the chat is already deleted. */
+export interface ChatExpired {
+  chatId: string;
+}

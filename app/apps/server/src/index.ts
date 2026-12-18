@@ -3,14 +3,16 @@ import { Database } from "./db/database";
 import { createRelayServer } from "./server";
 
 const database = Database.connect(config.databaseUrl);
-const { server, relay } = createRelayServer(database);
+const { server, relay, expiry } = createRelayServer(database);
+const stopExpiry = expiry.start();
 
 server.listen(config.port, () => {
   console.log(`Relay listening on port ${config.port}`);
 });
 
-/** Ctrl+C or a deploy: close connections and the HTTP server, then the database. */
+/** Ctrl+C or a deploy: stop the expiry job, close connections and the HTTP server, then the database. */
 async function shutDown(): Promise<void> {
+  stopExpiry();
   await relay.close();
   await database.close();
   process.exit(0);

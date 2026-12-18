@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, lte, sql } from "drizzle-orm";
 import type { BundleJson, EnvelopeJson } from "@whisper-room/protocol";
 import type { Db } from "../db/database";
 import { chats, participants, queuedMessages } from "../db/schema";
@@ -100,5 +100,12 @@ export class ChatStore {
       await tx.insert(queuedMessages).values(firstMessage);
       return { status: "joined", expiresAt: chat.expiresAt };
     });
+  }
+
+  /** Deletes every chat whose time is up; seats and queued messages go with it. Returns their ids. */
+  async deleteExpired(): Promise<string[]> {
+    const expired = lte(chats.expiresAt, sql`now()`);
+    const deleted = await this.db.delete(chats).where(expired).returning({ id: chats.id });
+    return deleted.map((chat) => chat.id);
   }
 }

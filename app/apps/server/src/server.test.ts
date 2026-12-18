@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chats } from "./db/schema";
+import { Requests } from "../testing/requests";
 import { PROTOCOL_VERSION } from "@whisper-room/protocol";
 import { RelayHarness } from "../testing/relay-harness";
 import { TestDatabase } from "../testing/test-database";
@@ -48,5 +51,25 @@ describe("relay server", () => {
       defaultLifetimeHours: 24,
       maxLifetimeHours: 24,
     });
+  });
+
+  it("tells both people when their chat expires, and deletes it", async () => {
+    const { client: alice } = await relay.connect();
+    const created = await alice.emitWithAck("create", Requests.create());
+    if (!created.ok) throw new Error(created.error.message);
+    const { chatId } = created;
+    const { client: bob } = await relay.connect();
+    const envelope = Requests.firstEnvelope();
+    await bob.emitWithAck("join", { chatId, token: Requests.token(), envelope });
+
+    const aliceTold = new Promise((resolve) => alice.once("expired", resolve));
+    const bobTold = new Promise((resolve) => bob.once("expired", resolve));
+    await TestDatabase.backdate(database, chatId);
+    await relay.expireNow();
+    expect(await aliceTold).toEqual({ chatId });
+    expect(await bobTold).toEqual({ chatId });
+    expect(await relay.roomMembers(chatId)).toEqual([]);
+    const stillThere = await database.db.select().from(chats).where(eq(chats.id, chatId));
+    expect(stillThere).toHaveLength(0);
   });
 });

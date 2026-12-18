@@ -31,6 +31,11 @@ export class RelayHarness {
     return sockets.map((socket) => socket.id);
   }
 
+  /** Runs the expiry job once, instead of waiting for its minute. */
+  async expireNow(): Promise<void> {
+    await this.relay.expiry.runOnce();
+  }
+
   /** Connects a client and waits for its `hello`. */
   async connect(): Promise<{ client: TestClient; hello: Hello }> {
     const client: TestClient = io(this.url, CLIENT_OPTIONS);

@@ -4,6 +4,7 @@ import { ChatStore } from "./chats/chat-store";
 import { Lifetimes } from "./chats/lifetimes";
 import { config, type ServerConfig } from "./config";
 import type { Database } from "./db/database";
+import { ExpiryJob } from "./expiry/expiry-job";
 import { CreateChatHandler } from "./relay/handlers/create-chat";
 import { GetBundleHandler } from "./relay/handlers/get-bundle";
 import { JoinHandler } from "./relay/handlers/join";
@@ -28,5 +29,12 @@ export function createRelayServer(database: Database, settings: ServerConfig = c
     send: new SendHandler(queue, seats, courier),
   };
   const relay = attachRelay(server, seats, handlers);
-  return { server, relay };
+
+  // Everyone still in an expired chat's room hears about it, then leaves the room.
+  const announceExpired = (chatId: string) => {
+    relay.to(chatId).emit("expired", { chatId });
+    relay.in(chatId).socketsLeave(chatId);
+  };
+  const expiry = new ExpiryJob(chatStore, announceExpired);
+  return { server, relay, expiry };
 }
