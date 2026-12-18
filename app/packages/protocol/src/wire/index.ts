@@ -4,3 +4,4 @@ export type { GetBundleRequest, GetBundleResult } from "./get-bundle";
 export type { JoinRequest, JoinResult } from "./join";
 export type { Delivery, PeerJoined } from "./pushes";
 export type { ErrorCode, Result, WireError } from "./result";
+export type { SendRequest, SendResult } from "./send";

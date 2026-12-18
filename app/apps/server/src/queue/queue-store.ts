@@ -1,11 +1,25 @@
-import { and, asc, eq } from "drizzle-orm";
-import type { Delivery } from "@whisper-room/protocol";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
+import type { Delivery, EnvelopeJson } from "@whisper-room/protocol";
 import type { Db } from "../db/database";
-import { queuedMessages, type Role } from "../db/schema";
+import { chats, queuedMessages, type Role } from "../db/schema";
 
 /** Encrypted messages waiting for their recipient (database schema section 2.3). */
 export class QueueStore {
   constructor(private readonly db: Db) {}
+
+  /** Queues a message while the chat is alive; null when it's missing or expired. */
+  add(chatId: string, recipientRole: Role, envelope: EnvelopeJson): Promise<Delivery | null> {
+    const liveChat = and(eq(chats.id, chatId), gt(chats.expiresAt, sql`now()`));
+    const message = { chatId, recipientRole, envelope };
+
+    return this.db.transaction(async (tx) => {
+      // A shared lock: the expiry job can't delete the chat while this message goes in.
+      const [chat] = await tx.select({ id: chats.id }).from(chats).where(liveChat).for("share");
+      if (!chat) return null;
+      const [row] = await tx.insert(queuedMessages).values(message).returning();
+      return row ? { chatId, msgId: row.id, envelope } : null;
+    });
+  }
 
   /** Everything waiting for one person in one chat, oldest first. */
   async forRecipient(chatId: string, role: Role): Promise<Delivery[]> {

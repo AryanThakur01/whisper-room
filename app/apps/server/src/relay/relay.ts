@@ -5,7 +5,9 @@ import { EventRoute } from "./event-route";
 import type { CreateChatHandler } from "./handlers/create-chat";
 import type { GetBundleHandler } from "./handlers/get-bundle";
 import type { JoinHandler } from "./handlers/join";
+import type { SendHandler } from "./handlers/send";
 import { Payloads } from "./payloads";
+import type { Seats } from "./seats";
 
 /** API spec section 3: WebSocket only, 32 KB payloads, heartbeat every 25 seconds. */
 const OPTIONS: Partial<ServerOptions> = {
@@ -20,15 +22,17 @@ export interface RelayHandlers {
   createChat: CreateChatHandler;
   getBundle: GetBundleHandler;
   join: JoinHandler;
+  send: SendHandler;
 }
 
 /** Attaches the Socket.IO relay to the HTTP server and wires each connection's events. */
-export function attachRelay(server: HttpServer, handlers: RelayHandlers): Server {
+export function attachRelay(server: HttpServer, seats: Seats, handlers: RelayHandlers): Server {
   const io = new Server(server, OPTIONS);
 
   io.on("connection", (socket: Socket) => {
     const hello = { protocolVersion: PROTOCOL_VERSION, serverTime: Date.now() };
     socket.emit("hello", hello);
+    socket.on("disconnect", () => seats.release(socket.id));
     EventRoute.register(socket, "create", Payloads.create, (payload) =>
       handlers.createChat.handle(payload, socket),
     );
@@ -37,6 +41,9 @@ export function attachRelay(server: HttpServer, handlers: RelayHandlers): Server
     );
     EventRoute.register(socket, "join", Payloads.join, (payload) =>
       handlers.join.handle(payload, socket),
+    );
+    EventRoute.register(socket, "send", Payloads.send, (payload) =>
+      handlers.send.handle(payload, socket),
     );
   });
 

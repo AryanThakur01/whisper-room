@@ -13,10 +13,16 @@ export class Requests {
     return { lifetimeHours: 24, bundle, token: Requests.token(), ...overrides };
   }
 
-  /** A first envelope with the right shape; the relay never looks inside, so random keys do. */
+  /** An envelope with the right shape; the relay never looks inside, so random keys do. */
+  static envelope(): EnvelopeJson {
+    const key = () => Bytes.toBase64Url(Bytes.random(32));
+    return { header: { dh: key(), pn: 0, n: 0 }, ciphertext: key() };
+  }
+
+  /** The guest's first envelope, which also carries the X3DH header. */
   static firstEnvelope(): EnvelopeJson {
     const key = () => Bytes.toBase64Url(Bytes.random(32));
     const x3dh = { identityKey: key(), ephemeralKey: key(), signedPreKeyId: 1, oneTimePreKeyId: 1 };
-    return { header: { dh: key(), pn: 0, n: 0 }, ciphertext: key(), x3dh };
+    return { ...Requests.envelope(), x3dh };
   }
 }

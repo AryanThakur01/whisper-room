@@ -3,6 +3,7 @@ import type { GetBundleRequest, GetBundleResult } from "./get-bundle";
 import type { JoinRequest, JoinResult } from "./join";
 import type { Delivery, PeerJoined } from "./pushes";
 import type { Result } from "./result";
+import type { SendRequest, SendResult } from "./send";
 
 export interface Hello {
   protocolVersion: number;
@@ -17,6 +18,7 @@ export interface ClientEvents {
     callback: (result: Result<GetBundleResult>) => void,
   ) => void;
   join: (request: JoinRequest, callback: (result: Result<JoinResult>) => void) => void;
+  send: (request: SendRequest, callback: (result: Result<SendResult>) => void) => void;
 }
 
 /** Events the relay pushes to a client. */

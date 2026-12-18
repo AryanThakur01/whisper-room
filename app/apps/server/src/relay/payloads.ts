@@ -22,11 +22,12 @@ const x3dhHeader = z.strictObject({
   signedPreKeyId: preKeyId,
   oneTimePreKeyId: preKeyId.exactOptional(),
 });
-const firstEnvelope = z.strictObject({
+const envelope = z.strictObject({
   header: envelopeHeader,
   ciphertext: z.string().regex(/^[A-Za-z0-9_-]+$/),
-  x3dh: x3dhHeader,
 });
+// Only the guest's first envelope carries the X3DH header.
+const firstEnvelope = envelope.extend({ x3dh: x3dhHeader });
 
 const bundle = z.strictObject({
   identityKey: key,
@@ -43,8 +44,10 @@ export const Payloads = {
   }),
   getBundle: z.strictObject({ chatId }),
   join: z.strictObject({ chatId, token: key, envelope: firstEnvelope }),
+  send: z.strictObject({ chatId, envelope }),
 };
 
 export type CreatePayload = z.infer<typeof Payloads.create>;
 export type GetBundlePayload = z.infer<typeof Payloads.getBundle>;
 export type JoinPayload = z.infer<typeof Payloads.join>;
+export type SendPayload = z.infer<typeof Payloads.send>;
