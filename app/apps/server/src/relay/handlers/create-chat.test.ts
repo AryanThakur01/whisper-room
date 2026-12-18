@@ -50,9 +50,17 @@ describe("create", () => {
     expect(await relay.roomMembers(result.chatId)).toEqual([client.id]);
   });
 
-  it("refuses a lifetime other than 24 hours and saves nothing", async () => {
+  it("accepts any offered lifetime", async () => {
     const { client } = await relay.connect();
     const result = await client.emitWithAck("create", Requests.create({ lifetimeHours: 6 }));
+    if (!result.ok) throw new Error(result.error.message);
+    const [chat] = await savedChats();
+    expect(result.expiresAt - chat!.createdAt.getTime()).toBe(6 * HOUR);
+  });
+
+  it.each([5, 48])("refuses %i hours, which isn't offered, and saves nothing", async (hours) => {
+    const { client } = await relay.connect();
+    const result = await client.emitWithAck("create", Requests.create({ lifetimeHours: hours }));
     expect(result).toMatchObject({ ok: false, error: { code: "LIFETIME_NOT_ALLOWED" } });
     expect(await savedChats()).toHaveLength(0);
   });

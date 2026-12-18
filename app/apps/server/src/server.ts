@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { createApp } from "./app";
 import { ChatStore } from "./chats/chat-store";
+import { Lifetimes } from "./chats/lifetimes";
+import { config, type ServerConfig } from "./config";
 import type { Database } from "./db/database";
 import { CreateChatHandler } from "./relay/handlers/create-chat";
 import { GetBundleHandler } from "./relay/handlers/get-bundle";
@@ -12,14 +14,15 @@ import { Seats } from "./relay/seats";
 import { attachRelay } from "./relay/relay";
 
 /** Builds the HTTP server and the relay on top of an open database. */
-export function createRelayServer(database: Database) {
-  const server = createServer(createApp(database));
+export function createRelayServer(database: Database, settings: ServerConfig = config) {
+  const lifetimes = new Lifetimes(settings.lifetime);
+  const server = createServer(createApp(database, lifetimes, settings.clientOrigin));
   const chatStore = new ChatStore(database.db);
   const queue = new QueueStore(database.db);
   const courier = new Courier(queue);
   const seats = new Seats();
   const handlers = {
-    createChat: new CreateChatHandler(chatStore, seats),
+    createChat: new CreateChatHandler(chatStore, seats, lifetimes),
     getBundle: new GetBundleHandler(chatStore),
     join: new JoinHandler(chatStore, seats, courier),
     send: new SendHandler(queue, seats, courier),

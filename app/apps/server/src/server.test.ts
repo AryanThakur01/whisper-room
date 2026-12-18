@@ -38,4 +38,15 @@ describe("relay server", () => {
     expect(hello.protocolVersion).toBe(PROTOCOL_VERSION);
     expect(hello.serverTime).toBeGreaterThanOrEqual(before);
   });
+
+  it("serves the lifetime options to the web app's origin only", async () => {
+    const response = await fetch(`${relay.url}/api/config`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+    expect(await response.json()).toEqual({
+      lifetimeOptionsHours: [1, 6, 12, 24],
+      defaultLifetimeHours: 24,
+      maxLifetimeHours: 24,
+    });
+  });
 });
