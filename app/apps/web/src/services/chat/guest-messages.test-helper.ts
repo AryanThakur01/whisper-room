@@ -31,6 +31,12 @@ class GuestMessages {
     this.sentFirst = true;
     return new Envelope(message, header).toJSON();
   }
+
+  /** Decrypts what the host sent back. */
+  read(json: EnvelopeJson): ChatPayload {
+    const envelope = Envelope.fromJSON(json);
+    return Payload.decode(this.session.decrypt(envelope.message));
+  }
 }
 
 export { GuestMessages };

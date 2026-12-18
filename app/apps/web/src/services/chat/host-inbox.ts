@@ -1,6 +1,6 @@
 import type { Delivery } from "@whisper-room/protocol";
 import type { ChatSessions } from "./chat-sessions";
-import type { HostSession } from "./host-session";
+import type { ChatChannel } from "./chat-channel";
 import type { ChatPayload } from "./payload";
 
 // Names arrive in slice 6; until then everyone is "Guest" (technical design section 7).
@@ -35,7 +35,7 @@ class HostInbox {
   }
 
   /** A message that can't be decrypted (tampered or replayed) is dropped, never shown. */
-  private static open(channel: HostSession, delivery: Delivery): ChatPayload | null {
+  private static open(channel: ChatChannel, delivery: Delivery): ChatPayload | null {
     try {
       return channel.receive(delivery.envelope);
     } catch {

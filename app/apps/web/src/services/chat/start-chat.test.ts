@@ -62,7 +62,6 @@ describe("StartChat", () => {
     const { sessions, request, fingerprint } = await startChat();
     const guest = new GuestMessages(request.bundle, fingerprint);
     const session = sessions.get(CREATED.chatId);
-    if (session?.role !== "host") throw new Error("No host session");
-    expect(session.channel.receive(guest.next(PROFILE))).toEqual(PROFILE);
+    expect(session?.channel.receive(guest.next(PROFILE))).toEqual(PROFILE);
   });
 });

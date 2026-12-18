@@ -8,6 +8,7 @@ import {
   type JoinRequest,
   type JoinResult,
 } from "@whisper-room/protocol";
+import { ChatChannel } from "./chat-channel";
 import type { ChatSessions } from "./chat-sessions";
 import { ParticipantToken } from "./participant-token";
 import { Payload } from "./payload";
@@ -47,7 +48,8 @@ class JoinChat {
     const token = ParticipantToken.generate();
     const { chatId } = invite;
     const { expiresAt, peerOnline } = await this.relay.join({ chatId, token, envelope });
-    this.sessions.save({ role: "guest", chatId, token, expiresAt, peer: null, ratchet });
+    const channel = ChatChannel.forGuest(ratchet);
+    this.sessions.save({ role: "guest", chatId, token, expiresAt, peer: null, channel });
     return { chatId, expiresAt, peerOnline };
   }
 }

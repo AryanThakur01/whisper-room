@@ -1,6 +1,6 @@
 import { HostKeys, type CreateRequest, type CreateResult } from "@whisper-room/protocol";
 import type { ChatSessions } from "./chat-sessions";
-import { HostSession } from "./host-session";
+import { ChatChannel } from "./chat-channel";
 import { ParticipantToken } from "./participant-token";
 import { ShareLink } from "./share-link";
 
@@ -31,7 +31,7 @@ class StartChat {
     const request = { lifetimeHours: DEFAULT_LIFETIME_HOURS, bundle, token };
     const { chatId, expiresAt } = await this.relay.createChat(request);
 
-    const channel = new HostSession(hostKeys);
+    const channel = ChatChannel.forHost(hostKeys);
     this.sessions.save({ role: "host", chatId, token, expiresAt, peer: null, channel });
     const link = ShareLink.build(this.origin, chatId, hostKeys.fingerprint);
     return { chatId, expiresAt, link };

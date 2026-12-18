@@ -101,16 +101,16 @@ describe("JoinChat", () => {
     expect(session?.expiresAt).toBe(EXPIRES_AT);
   });
 
-  it("keeps a ratchet that decrypts the host's reply", async () => {
+  it("keeps a channel that decrypts the host's reply", async () => {
     const { relay, invite, sessions, joinChat } = setUp();
     await joinChat.join(invite);
     const first = Envelope.fromJSON(relay.joins[0]!.envelope);
     const aliceSession = DoubleRatchet.responder(X3dhResponder.accept(relay.alice, first.x3dh!));
     aliceSession.decrypt(first.message);
     const reply = aliceSession.encrypt(Payload.encode({ t: "profile", name: "Alice" }));
+    const replyJson = new Envelope(reply).toJSON();
     const session = sessions.get(CHAT_ID);
-    if (session?.role !== "guest") throw new Error("No guest session");
-    expect(Payload.decode(session.ratchet.decrypt(reply))).toEqual({ t: "profile", name: "Alice" });
+    expect(session?.channel.receive(replyJson)).toEqual({ t: "profile", name: "Alice" });
   });
 
   it("keeps nothing when the keys don't match", async () => {

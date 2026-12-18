@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { HostKeys } from "@whisper-room/protocol";
 import { ChatSessions, type ChatSession } from "./chat-sessions";
-import { HostSession } from "./host-session";
+import { ChatChannel } from "./chat-channel";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 
 function hostSession(): ChatSession {
-  const channel = new HostSession(HostKeys.generate());
+  const channel = ChatChannel.forHost(HostKeys.generate());
   return { role: "host", chatId: CHAT_ID, token: "t", expiresAt: 1, peer: null, channel };
 }
 

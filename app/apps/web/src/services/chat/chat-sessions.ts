@@ -1,30 +1,18 @@
-import type { DoubleRatchet } from "@whisper-room/protocol";
-import type { HostSession } from "./host-session";
+import type { ChatChannel } from "./chat-channel";
 
 interface ChatPeer {
   name: string;
 }
 
-interface SessionBasics {
+/** One open chat in this tab; `channel` encrypts and decrypts for either role. */
+interface ChatSession {
   chatId: string;
+  role: "host" | "guest";
   token: string;
   expiresAt: number;
   peer: ChatPeer | null;
+  channel: ChatChannel;
 }
-
-/** The host's chat: its ratchet starts from the guest's first message, inside `channel`. */
-interface HostChatSession extends SessionBasics {
-  role: "host";
-  channel: HostSession;
-}
-
-/** The guest's chat: the ratchet is ready from the handshake. */
-interface GuestChatSession extends SessionBasics {
-  role: "guest";
-  ratchet: DoubleRatchet;
-}
-
-type ChatSession = HostChatSession | GuestChatSession;
 
 /** This tab's open chats, by chat id; memory only, gone on refresh (technical design section 10.1). */
 class ChatSessions {
@@ -49,10 +37,4 @@ class ChatSessions {
   }
 }
 
-export {
-  ChatSessions,
-  type ChatPeer,
-  type ChatSession,
-  type GuestChatSession,
-  type HostChatSession,
-};
+export { ChatSessions, type ChatPeer, type ChatSession };

@@ -4,7 +4,7 @@ import { HostKeys, type Delivery } from "@whisper-room/protocol";
 import { ChatSessions } from "./chat-sessions";
 import { GuestMessages } from "./guest-messages.test-helper";
 import { HostInbox } from "./host-inbox";
-import { HostSession } from "./host-session";
+import { ChatChannel } from "./chat-channel";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 
@@ -25,7 +25,7 @@ class FakeDeliveries {
 function setUp() {
   const hostKeys = HostKeys.generate();
   const sessions = new ChatSessions();
-  const channel = new HostSession(hostKeys);
+  const channel = ChatChannel.forHost(hostKeys);
   sessions.save({ role: "host", chatId: CHAT_ID, token: "t", expiresAt: 1, peer: null, channel });
   const relay = new FakeDeliveries();
   const onGuest = vi.fn();
