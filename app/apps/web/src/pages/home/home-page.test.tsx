@@ -6,7 +6,7 @@ import type { HostedChat } from "@/services/chat/start-chat";
 import { HomePage } from "@/pages/home/home-page";
 
 const LINK = "https://whisperroom.app/r/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
-const CHAT = { link: LINK } as HostedChat;
+const CHAT = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", link: LINK } as HostedChat;
 
 /** Stands in for the host's inbox; the test announces the guest by hand. */
 class FakeInbox {
@@ -24,8 +24,8 @@ class FakeInbox {
   }
 }
 
-function renderHome(run: () => Promise<HostedChat>, inbox = new FakeInbox()) {
-  render(<HomePage startChat={{ run }} hostInbox={inbox} />);
+function renderHome(run: () => Promise<HostedChat>, inbox = new FakeInbox(), openChat = vi.fn()) {
+  render(<HomePage startChat={{ run }} hostInbox={inbox} openChat={openChat} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
 
@@ -56,12 +56,13 @@ describe("HomePage", () => {
     expect(screen.getByRole("button", { name: "Start a chat" })).toBeEnabled();
   });
 
-  it("watches for the guest once the chat exists, and says when they join", async () => {
+  it("watches for the guest once the chat exists, and opens the chat when they join", async () => {
     const inbox = new FakeInbox();
-    await userEvent.click(renderHome(async () => CHAT, inbox));
+    const openChat = vi.fn();
+    await userEvent.click(renderHome(async () => CHAT, inbox, openChat));
     await screen.findByRole("heading", { name: "Your chat is ready" });
     expect(inbox.watched).toBe(CHAT);
     inbox.guestArrives({ name: "Guest" });
-    expect(screen.getByRole("heading", { name: "Guest joined" })).toBeInTheDocument();
+    expect(openChat).toHaveBeenCalledWith(CHAT.chatId);
   });
 });

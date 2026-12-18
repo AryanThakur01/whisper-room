@@ -4,9 +4,8 @@ import { JoinFailure } from "@/services/chat/join-failure";
 import type { Invite } from "@/services/chat/share-link";
 import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
-import { DeadEnd } from "./dead-end";
+import { DeadEnd } from "@/components/blocks/dead-end";
 import { JoinAction } from "./join-action";
-import { JoinedCard } from "./joined-card";
 import { JoiningCard } from "./joining-card";
 
 // Wording from the Stitch designs (screens 10, 11 and 12).
@@ -30,23 +29,23 @@ const DEAD_ENDS = {
   },
 };
 
-type JoinState =
-  "idle" | "joining" | "unavailable" | "joined-online" | "joined-offline" | keyof typeof DEAD_ENDS;
+type JoinState = "idle" | "joining" | "unavailable" | keyof typeof DEAD_ENDS;
 
 type JoinPageProps = {
   invite: Invite | null;
-  joinChat: { join(invite: Invite): Promise<{ peerOnline: boolean }> };
+  joinChat: { join(invite: Invite): Promise<{ chatId: string }> };
+  openChat: (chatId: string) => void;
 };
 
 /** Join: what a guest sees after opening a share link. */
-function JoinPage({ invite, joinChat }: JoinPageProps) {
+function JoinPage({ invite, joinChat, openChat }: JoinPageProps) {
   const [state, setState] = useState<JoinState>(invite ? "idle" : "incomplete");
 
   const join = async (link: Invite) => {
     setState("joining");
     try {
-      const { peerOnline } = await joinChat.join(link);
-      setState(peerOnline ? "joined-online" : "joined-offline");
+      const { chatId } = await joinChat.join(link);
+      openChat(chatId);
     } catch (error) {
       setState(JoinFailure.of(error));
     }
@@ -63,8 +62,6 @@ function JoinPage({ invite, joinChat }: JoinPageProps) {
 
   const renderStep = () => {
     if (state === "joining") return <JoiningCard />;
-    if (state === "joined-online") return <JoinedCard peerOnline />;
-    if (state === "joined-offline") return <JoinedCard peerOnline={false} />;
     return <JoinAction failed={state === "unavailable"} onJoin={() => join(invite)} />;
   };
 

@@ -8,7 +8,7 @@ type DeadEndProps = {
   description: string;
 };
 
-/** A link that can't be joined, always with a way forward: start your own chat. */
+/** A screen with nothing to continue, always with a way forward: start your own chat. */
 function DeadEnd({ title, description }: DeadEndProps) {
   return (
     <>

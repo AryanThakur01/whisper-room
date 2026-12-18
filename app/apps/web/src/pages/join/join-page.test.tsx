@@ -9,10 +9,10 @@ import { RelayRequestError } from "@/services/relay/relay-request-error";
 const INVITE: Invite = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
 const pending = () => new Promise<never>(() => {});
 
-type Join = (invite: Invite) => Promise<{ peerOnline: boolean }>;
+type Join = (invite: Invite) => Promise<{ chatId: string }>;
 
-function renderJoin(invite: Invite | null, join: Join = vi.fn(pending)) {
-  render(<JoinPage invite={invite} joinChat={{ join }} />);
+function renderJoin(invite: Invite | null, join: Join = vi.fn(pending), openChat = vi.fn()) {
+  render(<JoinPage invite={invite} joinChat={{ join }} openChat={openChat} />);
   return { join };
 }
 
@@ -35,17 +35,15 @@ describe("JoinPage", () => {
     expect(screen.getByRole("heading", { name: "Joining room…" })).toBeInTheDocument();
   });
 
-  it.each([
-    [true, "They can see you've joined."],
-    [false, "They'll see you've joined when they're back."],
-  ])("shows the guest is in when the host's online status is %s", async (peerOnline, note) => {
+  it("opens the chat once the guest holds the seat", async () => {
+    const openChat = vi.fn();
     renderJoin(
       INVITE,
-      vi.fn(async () => ({ peerOnline })),
+      vi.fn(async () => ({ chatId: INVITE.chatId })),
+      openChat,
     );
     await clickJoin();
-    expect(await screen.findByRole("heading", { name: "You're in" })).toBeInTheDocument();
-    expect(screen.getByText(note)).toBeInTheDocument();
+    await vi.waitFor(() => expect(openChat).toHaveBeenCalledWith(INVITE.chatId));
   });
 
   it("explains a broken link and offers to start a new chat", () => {

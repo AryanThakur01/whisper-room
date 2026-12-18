@@ -4,7 +4,6 @@ import type { HostInbox } from "@/services/chat/host-inbox";
 import type { HostedChat, StartChat } from "@/services/chat/start-chat";
 import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
-import { GuestJoinedCard } from "./guest-joined-card";
 import { ShareTicket } from "./share-ticket";
 import { StartAction } from "./start-action";
 
@@ -12,26 +11,24 @@ type HomeState =
   | { step: "idle" }
   | { step: "starting" }
   | { step: "failed" }
-  | { step: "ready"; chat: HostedChat }
-  | { step: "joined"; chat: HostedChat; guestName: string };
+  | { step: "ready"; chat: HostedChat };
 
 type HomePageProps = {
   startChat: Pick<StartChat, "run">;
   hostInbox: Pick<HostInbox, "watch">;
+  openChat: (chatId: string) => void;
 };
 
 /** Home: start a chat, then share its link. */
-function HomePage({ startChat, hostInbox }: HomePageProps) {
+function HomePage({ startChat, hostInbox, openChat }: HomePageProps) {
   const [state, setState] = useState<HomeState>({ step: "idle" });
   const readyChat = state.step === "ready" ? state.chat : null;
 
-  // Once the link exists, wait for the guest's first message; stop when leaving the page.
+  // Once the link exists, wait for the guest, then open the chat; stop when leaving the page.
   useEffect(() => {
     if (!readyChat) return;
-    return hostInbox.watch(readyChat, (guest) => {
-      setState({ step: "joined", chat: readyChat, guestName: guest.name });
-    });
-  }, [readyChat, hostInbox]);
+    return hostInbox.watch(readyChat, () => openChat(readyChat.chatId));
+  }, [readyChat, hostInbox, openChat]);
 
   const start = async () => {
     setState({ step: "starting" });
@@ -45,7 +42,6 @@ function HomePage({ startChat, hostInbox }: HomePageProps) {
 
   const renderStep = () => {
     if (state.step === "ready") return <ShareTicket link={state.chat.link} />;
-    if (state.step === "joined") return <GuestJoinedCard name={state.guestName} />;
     const starting = state.step === "starting";
     return <StartAction starting={starting} failed={state.step === "failed"} onStart={start} />;
   };

@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+import { ChatPage } from "@/pages/chat/chat-page";
 import { ComponentsPage } from "@/pages/components/components-page";
 import { services } from "@/services";
 import { ShareLink } from "@/services/chat/share-link";
@@ -7,18 +8,40 @@ import { JoinPage } from "@/pages/join/join-page";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
+/** Moves to a chat's screen; Home and Join call it once both people are in. */
+const openChat = (chatId: string) =>
+  void router.navigate({ to: "/chat/$chatId", params: { chatId } });
+
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: () => <HomePage startChat={services.startChat} hostInbox={services.hostInbox} />,
+  component: () => (
+    <HomePage startChat={services.startChat} hostInbox={services.hostInbox} openChat={openChat} />
+  ),
 });
 
 const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/r/$chatId",
   component: () => (
-    <JoinPage invite={ShareLink.parse(window.location.href)} joinChat={services.joinChat} />
+    <JoinPage
+      invite={ShareLink.parse(window.location.href)}
+      joinChat={services.joinChat}
+      openChat={openChat}
+    />
   ),
+});
+
+// Sending arrives in slice 3, pieces 3.2 to 3.5; until then the message box goes nowhere.
+const ignoreUntilSending = () => {};
+
+const chatRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/chat/$chatId",
+  component: function ChatRoute() {
+    const { chatId } = chatRoute.useParams();
+    return <ChatPage chatId={chatId} sessions={services.sessions} onSend={ignoreUntilSending} />;
+  },
 });
 
 const componentsRoute = createRoute({
@@ -29,7 +52,7 @@ const componentsRoute = createRoute({
 
 // The component gallery is a development tool and is left out of production builds.
 const devRoutes = import.meta.env.DEV ? [componentsRoute] : [];
-const routeTree = rootRoute.addChildren([homeRoute, joinRoute, ...devRoutes]);
+const routeTree = rootRoute.addChildren([homeRoute, joinRoute, chatRoute, ...devRoutes]);
 
 const router = createRouter({ routeTree });
 
