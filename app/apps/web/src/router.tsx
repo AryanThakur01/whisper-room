@@ -16,7 +16,12 @@ const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   component: () => (
-    <HomePage startChat={services.startChat} sessions={services.sessions} openChat={openChat} />
+    <HomePage
+      startChat={services.startChat}
+      relayConfig={services.relayConfig}
+      sessions={services.sessions}
+      openChat={openChat}
+    />
   ),
 });
 

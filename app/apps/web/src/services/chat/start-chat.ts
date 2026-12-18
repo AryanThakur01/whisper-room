@@ -4,9 +4,6 @@ import { ChatChannel } from "./chat-channel";
 import { ParticipantToken } from "./participant-token";
 import { ShareLink } from "./share-link";
 
-// The lifetime picker arrives in slice 4; until then every chat lasts the default.
-const DEFAULT_LIFETIME_HOURS = 24;
-
 interface ChatCreator {
   createChat(request: CreateRequest): Promise<CreateResult>;
 }
@@ -24,11 +21,11 @@ class StartChat {
     private readonly sessions: ChatSessions,
   ) {}
 
-  async run(): Promise<HostedChat> {
+  async run(lifetimeHours: number): Promise<HostedChat> {
     const hostKeys = HostKeys.generate();
     const token = ParticipantToken.generate();
     const bundle = hostKeys.toBundle().toJSON();
-    const request = { lifetimeHours: DEFAULT_LIFETIME_HOURS, bundle, token };
+    const request = { lifetimeHours, bundle, token };
     const { chatId, expiresAt } = await this.relay.createChat(request);
 
     const channel = ChatChannel.forHost(hostKeys);

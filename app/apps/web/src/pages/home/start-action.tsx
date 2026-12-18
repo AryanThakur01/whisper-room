@@ -1,17 +1,28 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/elements/button";
 import { Text } from "@/components/elements/text";
+import { LifetimePicker } from "./lifetime-picker";
 
 type StartActionProps = {
   starting: boolean;
   failed: boolean;
+  lifetimeOptionsHours: number[];
+  lifetimeHours: number;
+  onLifetimeChange: (hours: number) => void;
   onStart: () => void;
 };
 
-/** The one thing to do on Home; the name field and lifetime picker join it in later slices. */
-function StartAction({ starting, failed, onStart }: StartActionProps) {
+/** The one thing to do on Home: pick how long the chat lasts, then start it; names join in slice 6. */
+function StartAction(props: StartActionProps) {
+  const { starting, failed, lifetimeOptionsHours, lifetimeHours, onLifetimeChange, onStart } =
+    props;
   return (
     <div className="flex w-full flex-col items-center gap-4">
+      <LifetimePicker
+        optionsHours={lifetimeOptionsHours}
+        hours={lifetimeHours}
+        onChange={onLifetimeChange}
+      />
       {failed && (
         <Text role="alert" tone="danger">
           Couldn't start a chat. Check your connection and try again.
@@ -27,7 +38,7 @@ function StartAction({ starting, failed, onStart }: StartActionProps) {
         <ArrowRight aria-hidden="true" />
       </Button>
       <Text variant="body-sm" tone="muted">
-        Lasts 24 hours · ends for both of you
+        Lasts {lifetimeHours} {lifetimeHours === 1 ? "hour" : "hours"} · ends for both of you
       </Text>
     </div>
   );

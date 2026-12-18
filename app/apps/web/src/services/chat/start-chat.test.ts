@@ -19,10 +19,10 @@ class RecordingRelay {
   }
 }
 
-async function startChat() {
+async function startChat(lifetimeHours = 24) {
   const relay = new RecordingRelay();
   const sessions = new ChatSessions();
-  const chat = await new StartChat(relay, ORIGIN, sessions).run();
+  const chat = await new StartChat(relay, ORIGIN, sessions).run(lifetimeHours);
   const fingerprint = new URL(chat.link).hash.slice(1);
   return { chat, sessions, fingerprint, request: relay.requests[0]! };
 }
@@ -39,9 +39,9 @@ describe("StartChat", () => {
     expect(() => PreKeyBundle.fromJSON(request.bundle).verify(fingerprint)).not.toThrow();
   });
 
-  it("asks for the default 24 hour lifetime with a fresh 32 byte token", async () => {
-    const { request } = await startChat();
-    expect(request.lifetimeHours).toBe(24);
+  it("asks for the chosen lifetime with a fresh 32 byte token", async () => {
+    const { request } = await startChat(6);
+    expect(request.lifetimeHours).toBe(6);
     expect(request.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 

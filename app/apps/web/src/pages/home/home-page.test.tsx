@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatChannel } from "@/services/chat/chat-channel";
 import { ChatSessions } from "@/services/chat/chat-sessions";
+import type { RelayConfig } from "@whisper-room/protocol";
 import type { HostedChat } from "@/services/chat/start-chat";
 import { HomePage } from "@/pages/home/home-page";
 
@@ -17,12 +18,20 @@ function storeWithChat() {
   return sessions;
 }
 
+const CONFIG: RelayConfig = {
+  lifetimeOptionsHours: [1, 6, 12, 24],
+  defaultLifetimeHours: 12,
+  maxLifetimeHours: 24,
+};
+
 function renderHome(
-  run: () => Promise<HostedChat>,
+  run: (lifetimeHours: number) => Promise<HostedChat>,
   sessions = storeWithChat(),
   openChat = vi.fn(),
+  loadConfig: () => Promise<RelayConfig> = async () => CONFIG,
 ) {
-  render(<HomePage startChat={{ run }} sessions={sessions} openChat={openChat} />);
+  const props = { startChat: { run }, sessions, openChat, relayConfig: { load: loadConfig } };
+  render(<HomePage {...props} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
 
@@ -61,5 +70,35 @@ describe("HomePage", () => {
     expect(openChat).not.toHaveBeenCalled();
     act(() => sessions.setPeer(CHAT.chatId, { name: "Guest" }));
     expect(openChat).toHaveBeenCalledWith(CHAT.chatId);
+  });
+
+  it("offers the relay's lifetimes with its default chosen", async () => {
+    renderHome(vi.fn());
+    expect(await screen.findByRole("radio", { name: "12 h" })).toBeChecked();
+    expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "1 h",
+      "6 h",
+      "12 h",
+      "24 h",
+    ]);
+    expect(screen.getByText("Lasts 12 hours · ends for both of you")).toBeInTheDocument();
+  });
+
+  it("starts the chat with the lifetime the person picked", async () => {
+    const run = vi.fn(async () => CHAT);
+    const button = renderHome(run);
+    await userEvent.click(await screen.findByRole("radio", { name: "6 h" }));
+    expect(screen.getByText("Lasts 6 hours · ends for both of you")).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(run).toHaveBeenCalledWith(6);
+  });
+
+  it("still starts a 24 hour chat when the options can't be loaded", async () => {
+    const run = vi.fn(async () => CHAT);
+    const offline = () => Promise.reject(new Error("offline"));
+    const button = renderHome(run, storeWithChat(), vi.fn(), offline);
+    expect(await screen.findByRole("radio", { name: "24 h" })).toBeChecked();
+    await userEvent.click(button);
+    expect(run).toHaveBeenCalledWith(24);
   });
 });
