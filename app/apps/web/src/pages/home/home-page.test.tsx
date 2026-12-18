@@ -1,31 +1,28 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { Guest } from "@/services/chat/host-inbox";
+import type { ChatChannel } from "@/services/chat/chat-channel";
+import { ChatSessions } from "@/services/chat/chat-sessions";
 import type { HostedChat } from "@/services/chat/start-chat";
 import { HomePage } from "@/pages/home/home-page";
 
 const LINK = "https://whisperroom.app/r/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
 const CHAT = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", link: LINK } as HostedChat;
 
-/** Stands in for the host's inbox; the test announces the guest by hand. */
-class FakeInbox {
-  watched: HostedChat | null = null;
-  private onGuest: ((guest: Guest) => void) | null = null;
-
-  watch(chat: HostedChat, onGuest: (guest: Guest) => void) {
-    this.watched = chat;
-    this.onGuest = onGuest;
-    return () => (this.onGuest = null);
-  }
-
-  guestArrives(guest: Guest) {
-    act(() => this.onGuest?.(guest));
-  }
+/** A real session store holding the chat StartChat would have saved, with no guest yet. */
+function storeWithChat() {
+  const sessions = new ChatSessions();
+  const session = { role: "host" as const, chatId: CHAT.chatId, token: "t", expiresAt: 1 };
+  sessions.save({ ...session, peer: null, messages: [], channel: {} as ChatChannel });
+  return sessions;
 }
 
-function renderHome(run: () => Promise<HostedChat>, inbox = new FakeInbox(), openChat = vi.fn()) {
-  render(<HomePage startChat={{ run }} hostInbox={inbox} openChat={openChat} />);
+function renderHome(
+  run: () => Promise<HostedChat>,
+  sessions = storeWithChat(),
+  openChat = vi.fn(),
+) {
+  render(<HomePage startChat={{ run }} sessions={sessions} openChat={openChat} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
 
@@ -56,13 +53,13 @@ describe("HomePage", () => {
     expect(screen.getByRole("button", { name: "Start a chat" })).toBeEnabled();
   });
 
-  it("watches for the guest once the chat exists, and opens the chat when they join", async () => {
-    const inbox = new FakeInbox();
+  it("opens the chat as soon as the guest is known", async () => {
+    const sessions = storeWithChat();
     const openChat = vi.fn();
-    await userEvent.click(renderHome(async () => CHAT, inbox, openChat));
+    await userEvent.click(renderHome(async () => CHAT, sessions, openChat));
     await screen.findByRole("heading", { name: "Your chat is ready" });
-    expect(inbox.watched).toBe(CHAT);
-    inbox.guestArrives({ name: "Guest" });
+    expect(openChat).not.toHaveBeenCalled();
+    act(() => sessions.setPeer(CHAT.chatId, { name: "Guest" }));
     expect(openChat).toHaveBeenCalledWith(CHAT.chatId);
   });
 });

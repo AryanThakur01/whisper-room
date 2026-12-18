@@ -6,6 +6,7 @@ import type {
   GetBundleResult,
   JoinRequest,
   Result,
+  SendRequest,
 } from "@whisper-room/protocol";
 import { RelayClient, type RelaySocket } from "@/services/relay/relay-client";
 import { RelayRequestError } from "@/services/relay/relay-request-error";
@@ -98,5 +99,15 @@ describe("RelayClient.onDeliver", () => {
     const unsubscribe = client.onDeliver(vi.fn());
     unsubscribe();
     expect(socket.off).toHaveBeenCalledWith("deliver", socket.on.mock.calls[0]![1]);
+  });
+});
+
+describe("RelayClient.send", () => {
+  it("emits send and returns the message id", async () => {
+    const emitWithAck = vi.fn(async () => ({ ok: true as const, msgId: 42 }));
+    const client = new RelayClient({ emitWithAck } as unknown as RelaySocket);
+    const request = { chatId: "c", envelope: {} } as SendRequest;
+    expect(await client.send(request)).toMatchObject({ msgId: 42 });
+    expect(emitWithAck).toHaveBeenCalledWith("send", request);
   });
 });

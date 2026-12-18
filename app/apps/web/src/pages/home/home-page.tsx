@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { StageLayout } from "@/components/blocks/stage-layout";
-import type { HostInbox } from "@/services/chat/host-inbox";
+import type { ChatSessions } from "@/services/chat/chat-sessions";
 import type { HostedChat, StartChat } from "@/services/chat/start-chat";
 import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
@@ -15,20 +15,23 @@ type HomeState =
 
 type HomePageProps = {
   startChat: Pick<StartChat, "run">;
-  hostInbox: Pick<HostInbox, "watch">;
+  sessions: Pick<ChatSessions, "get" | "subscribe">;
   openChat: (chatId: string) => void;
 };
 
 /** Home: start a chat, then share its link. */
-function HomePage({ startChat, hostInbox, openChat }: HomePageProps) {
+function HomePage({ startChat, sessions, openChat }: HomePageProps) {
   const [state, setState] = useState<HomeState>({ step: "idle" });
   const readyChat = state.step === "ready" ? state.chat : null;
 
-  // Once the link exists, wait for the guest, then open the chat; stop when leaving the page.
+  // Once the link exists, open the chat as soon as the guest is known; stop when leaving.
   useEffect(() => {
     if (!readyChat) return;
-    return hostInbox.watch(readyChat, () => openChat(readyChat.chatId));
-  }, [readyChat, hostInbox, openChat]);
+    const { chatId } = readyChat;
+    return sessions.subscribe(chatId, () => {
+      if (sessions.get(chatId)?.peer) openChat(chatId);
+    });
+  }, [readyChat, sessions, openChat]);
 
   const start = async () => {
     setState({ step: "starting" });

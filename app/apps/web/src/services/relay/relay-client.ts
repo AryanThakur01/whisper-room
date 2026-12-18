@@ -9,6 +9,8 @@ import type {
   JoinRequest,
   JoinResult,
   Result,
+  SendRequest,
+  SendResult,
   ServerEvents,
 } from "@whisper-room/protocol";
 import type { ChatCreator } from "@/services/chat/start-chat";
@@ -47,6 +49,11 @@ class RelayClient implements ChatCreator {
 
   async join(request: JoinRequest): Promise<JoinResult> {
     const result = await this.socket.emitWithAck("join", request);
+    return RelayClient.unwrap(result);
+  }
+
+  async send(request: SendRequest): Promise<SendResult> {
+    const result = await this.socket.emitWithAck("send", request);
     return RelayClient.unwrap(result);
   }
 
