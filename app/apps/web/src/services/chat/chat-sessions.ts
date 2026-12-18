@@ -26,6 +26,9 @@ interface ChatSession {
 
 type Listener = () => void;
 
+// Leaving and the other person leaving join these in slice 5.
+type EndReason = "expired";
+
 /**
  * This tab's open chats, by chat id; memory only, gone on refresh (technical design section 10.1).
  * Every change replaces the session object, so screens that subscribe can tell something changed.
@@ -33,6 +36,7 @@ type Listener = () => void;
 class ChatSessions {
   private readonly byChatId = new Map<string, ChatSession>();
   private readonly listeners = new Map<string, Set<Listener>>();
+  private readonly endReasons = new Map<string, EndReason>();
 
   save(session: ChatSession): void {
     this.byChatId.set(session.chatId, session);
@@ -65,10 +69,15 @@ class ChatSessions {
     return () => chatListeners.delete(listener);
   }
 
-  /** Every end path (leave, peer left, expired) wipes the chat's keys and messages from memory. */
-  end(chatId: string): void {
+  /** Every end path wipes the chat's keys and messages; only the reason is kept, for the screen. */
+  end(chatId: string, reason: EndReason): void {
     this.byChatId.delete(chatId);
+    this.endReasons.set(chatId, reason);
     this.notify(chatId);
+  }
+
+  endReason(chatId: string): EndReason | undefined {
+    return this.endReasons.get(chatId);
   }
 
   private update(chatId: string, change: (session: ChatSession) => ChatSession): void {
@@ -83,4 +92,4 @@ class ChatSessions {
   }
 }
 
-export { ChatSessions, type ChatMessage, type ChatPeer, type ChatSession };
+export { ChatSessions, type ChatMessage, type ChatPeer, type ChatSession, type EndReason };

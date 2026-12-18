@@ -68,12 +68,19 @@ describe("ChatSessions", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it("forgets a chat completely when it ends, and says so", () => {
+  it("forgets a chat's keys and messages when it ends, and says so", () => {
     const sessions = storeWithChat();
     const listener = vi.fn();
     sessions.subscribe(CHAT_ID, listener);
-    sessions.end(CHAT_ID);
+    sessions.end(CHAT_ID, "expired");
     expect(sessions.get(CHAT_ID)).toBeUndefined();
     expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("remembers only why a chat ended", () => {
+    const sessions = storeWithChat();
+    expect(sessions.endReason(CHAT_ID)).toBeUndefined();
+    sessions.end(CHAT_ID, "expired");
+    expect(sessions.endReason(CHAT_ID)).toBe("expired");
   });
 });

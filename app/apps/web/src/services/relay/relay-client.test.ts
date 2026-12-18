@@ -111,3 +111,34 @@ describe("RelayClient.send", () => {
     expect(emitWithAck).toHaveBeenCalledWith("send", request);
   });
 });
+
+describe("RelayClient push listeners", () => {
+  function clientWithSocket() {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const socket = {
+      on: vi.fn((event: string, handler: (event: unknown) => void) => handlers.set(event, handler)),
+      off: vi.fn(),
+    };
+    const client = new RelayClient(socket as unknown as RelaySocket);
+    const push = (event: string, payload: unknown) => handlers.get(event)!(payload);
+    return { client, socket, push };
+  }
+
+  it("hands every hello to the listener", () => {
+    const { client, push } = clientWithSocket();
+    const listener = vi.fn();
+    client.onHello(listener);
+    push("hello", { protocolVersion: 1, serverTime: 5 });
+    expect(listener).toHaveBeenCalledWith({ protocolVersion: 1, serverTime: 5 });
+  });
+
+  it("hands every expired chat to the listener, and stops when unsubscribed", () => {
+    const { client, socket, push } = clientWithSocket();
+    const listener = vi.fn();
+    const unsubscribe = client.onExpired(listener);
+    push("expired", { chatId: "c" });
+    expect(listener).toHaveBeenCalledWith({ chatId: "c" });
+    unsubscribe();
+    expect(socket.off).toHaveBeenCalledWith("expired", listener);
+  });
+});

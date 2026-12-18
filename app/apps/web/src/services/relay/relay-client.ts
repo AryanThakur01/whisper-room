@@ -2,10 +2,12 @@ import { io, type Socket } from "socket.io-client";
 import type {
   ClientEvents,
   CreateRequest,
+  ChatExpired,
   CreateResult,
   Delivery,
   GetBundleRequest,
   GetBundleResult,
+  Hello,
   JoinRequest,
   JoinResult,
   Result,
@@ -55,6 +57,22 @@ class RelayClient implements ChatCreator {
   async send(request: SendRequest): Promise<SendResult> {
     const result = await this.socket.emitWithAck("send", request);
     return RelayClient.unwrap(result);
+  }
+
+  /** Calls `listener` with the relay's greeting each time a connection opens. */
+  onHello(listener: (hello: Hello) => void): () => void {
+    this.socket.on("hello", listener);
+    return () => {
+      this.socket.off("hello", listener);
+    };
+  }
+
+  /** Calls `listener` when one of this tab's chats reaches its end time. */
+  onExpired(listener: (event: ChatExpired) => void): () => void {
+    this.socket.on("expired", listener);
+    return () => {
+      this.socket.off("expired", listener);
+    };
   }
 
   /** Hands each delivery to `listener`, then confirms it even if that failed (API spec section 5). */
