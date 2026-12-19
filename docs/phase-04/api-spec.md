@@ -49,7 +49,7 @@ An unanswered request is sent again after 10 seconds, up to 3 times (Socket.IO `
 
 **Tokens:** the client generates its participant token (32 random bytes) and sends it in `create` or `join`; replies never contain it.
 
-**Seats:** `create`, `join` and `resume` give the connection a seat (host or guest) in a chat and put it in that chat's room. `send` and `leave` work only on chats where this connection holds a seat, otherwise `UNAUTHORIZED`.
+**Seats:** `create`, `join` and `resume` give the connection a seat (host or guest) in a chat and put it in that chat's room. `send` works only on chats where this connection holds a seat, otherwise `UNAUTHORIZED`. `leave` (End chat) is checked by the seat's token instead, so it works right after a refresh, before `resume` has answered.
 
 ### 3.1 Shared shapes
 
@@ -89,7 +89,7 @@ An unanswered request is sent again after 10 seconds, up to 3 times (Socket.IO `
 | `join` | `chatId`, `token`, `envelope` (with `x3dh`) | `expiresAt`, `peerOnline` | `CHAT_NOT_FOUND`, `CHAT_FULL`, `RATE_LIMITED` |
 | `resume` | `chatId`, `token` | `role`, `expiresAt`, `peerJoined`, `peerOnline`; queued `deliver` events follow | `CHAT_NOT_FOUND`, `UNAUTHORIZED` |
 | `send` | `chatId`, `envelope` | `msgId` (message status becomes "sent") | `QUEUE_FULL`, `CHAT_NOT_FOUND`, `UNAUTHORIZED`, `RATE_LIMITED` |
-| `leave` | `chatId` | no callback | none (ignored if the chat is gone) |
+| `leave` | `chatId`, `token` | empty (also when the chat was already gone) | `UNAUTHORIZED` |
 
 ## 5. Events: server to client
 
@@ -98,8 +98,8 @@ An unanswered request is sent again after 10 seconds, up to 3 times (Socket.IO `
 | `hello` | `protocolVersion`, `serverTime` | Connection opens |
 | `peer_joined` | `chatId` | Guest joined (to the host) |
 | `deliver` | `chatId`, `msgId`, `envelope` | A message for this person; the client calls the callback after decrypting it, and the server deletes the queued row |
-| `presence` | `chatId`, `peer` (`online` or `offline`) | The other person's connection opens or closes |
-| `peer_left` | `chatId` | The other person sent `leave`; the chat is deleted |
+| `presence` | `chatId`, `peer` (`online` or `offline`) | The other person's connection opens (`join`, `resume`) or closes; no `offline` while another connection of the same seat is still open |
+| `peer_left` | `chatId` | The other person ended the chat with `leave`; it is already deleted. Sent only to the other seat's connections |
 | `expired` | `chatId` | The chat reached its expiry time and was deleted |
 
 A client acknowledges a `deliver` even when decryption fails (tampered or replayed), so a bad message is not delivered again.
@@ -152,7 +152,8 @@ sequenceDiagram
     S-->>G: deliver (msgId 2, envelope)
     G-->>S: callback (msgId 2 deleted)
     Note over H,G: Chatting continues with send and deliver
-    G->>S: leave
+    G->>S: leave (End chat)
+    S-->>G: ok
     S-->>H: peer_left
 ```
 
