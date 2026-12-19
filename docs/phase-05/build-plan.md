@@ -118,14 +118,18 @@ The app ends with two pages: **main** (`/`) and **chat** (`/chat/$chatId`). The 
 
 ## Slice 6: Offline, return, leave
 
-**Demo:** Bob closes his tab, Alice sends two messages, Bob returns and receives both; Alice leaves and Bob sees “other person left”.
+**Demo:** Bob closes his tab and Alice's header shows Offline; Alice sends two messages; Bob comes back, receives both and Alice sees Online. Alice taps End chat: Bob sees "The other person ended this chat" and it is gone from both main pages.
 
-| Layer | Work |
-| :--- | :--- |
-| web | Online and Offline in the header, `leave` on `pagehide` (B22); “other person left” notice |
-| relay | `presence` pushes, queue up to 500 per person, `QUEUE_FULL` (B15); `leave` deletes the chat, `peer_left` push (B16) |
+`resume` was built in slice 5. Closing or refreshing a tab never ends a chat; only End chat sends `leave` (R36).
 
-`resume` moved to slice 5, which needs it to reconnect stored chats.
+| Piece | Layer | Work |
+| :--- | :--- | :--- |
+| 6.1 | relay | `presence { chatId, peer: online \| offline }` pushed to the other person when a seat's connection opens (`join`, `resume`) or closes (B15) |
+| 6.2 | web | Online or Offline in the chat header and on each main page row; starts from `peerOnline` in the `join` and `resume` answers (R30) |
+| 6.3 | relay | At most 500 queued messages per recipient; past that `send` answers `QUEUE_FULL` (B15) |
+| 6.4 | web | `QUEUE_FULL` marks the message "Not sent" |
+| 6.5 | relay | `leave { chatId }` from a seat holder deletes the chat (seats and queue go with it) and pushes `peer_left` (B16) |
+| 6.6 | web | End chat on the chat page and on each main page row, after a confirmation; "The other person ended this chat" on `peer_left`; both remove the chat from memory and the vault (B22) |
 
 ## Slice 7: Names, verification, sharing
 

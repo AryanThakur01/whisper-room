@@ -257,7 +257,7 @@ Holds `Map<chatId, Session>` for every chat this browser started or joined, and 
 
 ### 10.3 Ending
 
-* On `pagehide`, the tab sends `leave` for every session (R36).
+* End chat sends `leave` for that chat (R36); closing or refreshing the tab sends nothing, and the other person sees Offline.
 * Every end path (`leave`, `peer_left`, `expired`) wipes that session from memory and from the vault (R19).
 
 ### 10.4 Countdown

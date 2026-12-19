@@ -123,7 +123,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | R37 | The maximum lifetime, the options offered and the default are server configuration, not hard coded. The client fetches them from the server, so they can be changed or extended later without a client release | Must |
 | R34 | The join screen and the chat header show the time remaining; a notice appears when 5 minutes are left | Must |
 | R35 | At expiry the server closes both connections and deletes the chat; both tabs wipe keys and messages and show "This chat has expired" | Must |
-| R36 | Closing or refreshing the tab tells the server the person left (`pagehide`), so the other person is told immediately | Must |
+| R36 | Either person can end the chat with End chat, after a confirmation; it is deleted for both and the other person is told immediately. Closing or refreshing the tab does not end it: the other person sees Offline | Must |
 
 ### 5.7 Display names and verification
 
