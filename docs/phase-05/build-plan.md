@@ -164,11 +164,17 @@ Already in place: the link full, link expired and key mismatch screens (join ste
 
 ## Slice 9: Design
 
-**Demo:** every screen uses the neumorphic components, passes WCAG AA contrast and works at phone width.
+**Demo:** every screen looks right and works at phone and desktop width, in clay and neumorphism, light and dark; colours pass WCAG AA; everything works from the keyboard.
 
-| Layer | Work |
+The clay and neumorphism themes, the components and the responsive layout already existed (B29, B30), so this slice audits and polishes them.
+
+| Piece | Work |
 | :--- | :--- |
-| web | Design tokens and components (B29); responsive layout (B30) |
+| 9.1 | Contrast test: every text and control colour pair, in both themes and both modes, against WCAG AA (4.5:1 text, 3:1 focus ring and status dot) |
+| 9.2 | Screen audit, `pnpm audit:screens` in `apps/web`: headless Chrome walks a host and a guest through every screen at 390 and 1440 px and writes one contact sheet per screen with all four looks. Run on demand against `pnpm dev` |
+| 9.3 | Fixes from the audit: the chat header fits a phone (smaller avatar, clock icon for the time left), tidier waiting line, a deeper neumorphism red for contrast |
+| 9.4 | Keyboard: reading-order Tab on the main page, Verify and End chat open with Enter, keep focus inside, close on Escape and return focus; the share-link field gets a visible focus ring |
+| 9.5 | Reduced motion: smooth scrolling and press or hover transitions follow the system setting, as the floating shapes and waiting dots already did |
 
 ## Slice 10: Ship
 

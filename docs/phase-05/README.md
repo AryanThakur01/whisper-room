@@ -31,8 +31,8 @@ Setup and the protocol were built layer by layer. Everything after that is built
 | 6 | Offline, return, End chat | Done | Added when built |
 | 7 | Names, verification, sharing | Done | Added when built |
 | 8 | Errors and hardening | Done | Added when built |
-| 9 | Design | Next | Added when built |
-| 10 | Ship | Not started | Added when built |
+| 9 | Design | Done | Added when built |
+| 10 | Ship | Next | Added when built |
 
 ## Working in the monorepo
 
