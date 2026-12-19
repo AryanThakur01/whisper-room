@@ -5,6 +5,7 @@ import { TokenHash } from "../../chats/token-hash";
 import type { Courier } from "../courier";
 import type { ResumePayload } from "../payloads";
 import { RelayError } from "../relay-error";
+import type { PresenceNotices } from "../presence";
 import type { Seats } from "../seats";
 
 /** `resume`: a reloaded or reconnected tab reclaims its seat with its token (API spec section 4). */
@@ -13,6 +14,7 @@ export class ResumeHandler {
     private readonly chats: ChatStore,
     private readonly seats: Seats,
     private readonly courier: Courier,
+    private readonly presence: PresenceNotices,
   ) {}
 
   async handle(payload: ResumePayload, socket: Socket): Promise<ResumeResult> {
@@ -28,6 +30,7 @@ export class ResumeHandler {
     const others = await socket.nsp.in(payload.chatId).fetchSockets();
     this.seats.take(socket.id, payload.chatId, seat.role);
     await socket.join(payload.chatId);
+    this.presence.online(socket, payload.chatId);
     // Not awaited: the queue is read from the database, so deliveries follow the answer.
     void this.courier.deliverQueuedTo(socket, payload.chatId, seat.role);
     return {

@@ -14,8 +14,10 @@ export class Seats {
     return this.byConnection.get(connectionId)?.get(chatId);
   }
 
-  /** Called when a connection closes; a reconnecting tab reclaims its seat with `resume` (slice 5). */
-  release(connectionId: string): void {
+  /** Called when a connection closes; returns the seats it held, by chat. */
+  release(connectionId: string): ReadonlyMap<string, Role> {
+    const held = this.byConnection.get(connectionId) ?? new Map<string, Role>();
     this.byConnection.delete(connectionId);
+    return held;
   }
 }

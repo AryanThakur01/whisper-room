@@ -8,10 +8,12 @@ import { ExpiryJob } from "./expiry/expiry-job";
 import { CreateChatHandler } from "./relay/handlers/create-chat";
 import { GetBundleHandler } from "./relay/handlers/get-bundle";
 import { JoinHandler } from "./relay/handlers/join";
+import { LeaveHandler } from "./relay/handlers/leave";
 import { ResumeHandler } from "./relay/handlers/resume";
 import { SendHandler } from "./relay/handlers/send";
 import { Courier } from "./relay/courier";
 import { QueueStore } from "./queue/queue-store";
+import { PresenceNotices } from "./relay/presence";
 import { Seats } from "./relay/seats";
 import { attachRelay } from "./relay/relay";
 
@@ -23,14 +25,16 @@ export function createRelayServer(database: Database, settings: ServerConfig = c
   const queue = new QueueStore(database.db);
   const courier = new Courier(queue);
   const seats = new Seats();
+  const presence = new PresenceNotices(seats);
   const handlers = {
     createChat: new CreateChatHandler(chatStore, seats, lifetimes),
     getBundle: new GetBundleHandler(chatStore),
-    join: new JoinHandler(chatStore, seats, courier),
+    join: new JoinHandler(chatStore, seats, courier, presence),
     send: new SendHandler(queue, seats, courier),
-    resume: new ResumeHandler(chatStore, seats, courier),
+    resume: new ResumeHandler(chatStore, seats, courier, presence),
+    leave: new LeaveHandler(chatStore, seats),
   };
-  const relay = attachRelay(server, seats, handlers);
+  const relay = attachRelay(server, seats, presence, handlers);
 
   // Everyone still in an expired chat's room hears about it, then leaves the room.
   const announceExpired = (chatId: string) => {

@@ -128,6 +128,11 @@ export class ChatStore {
     });
   }
 
+  /** Deletes one chat; its seats and queued messages go with it. */
+  async delete(chatId: string): Promise<void> {
+    await this.db.delete(chats).where(eq(chats.id, chatId));
+  }
+
   /** Deletes every chat whose time is up; seats and queued messages go with it. Returns their ids. */
   async deleteExpired(): Promise<string[]> {
     const expired = lte(chats.expiresAt, sql`now()`);

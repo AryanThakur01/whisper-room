@@ -1,23 +1,40 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, sql } from "drizzle-orm";
 import type { Delivery, EnvelopeJson } from "@whisper-room/protocol";
 import type { Db } from "../db/database";
 import { chats, queuedMessages, type Role } from "../db/schema";
 
+export type QueueOutcome =
+  { status: "queued"; delivery: Delivery } | { status: "not-found" } | { status: "full" };
+
 /** Encrypted messages waiting for their recipient (database schema section 2.3). */
 export class QueueStore {
-  constructor(private readonly db: Db) {}
+  // API spec section 6: QUEUE_FULL once this many wait for one person.
+  static readonly MAX_PER_RECIPIENT = 500;
 
-  /** Queues a message while the chat is alive; null when it's missing or expired. */
-  add(chatId: string, recipientRole: Role, envelope: EnvelopeJson): Promise<Delivery | null> {
+  constructor(
+    private readonly db: Db,
+    private readonly maxPerRecipient = QueueStore.MAX_PER_RECIPIENT,
+  ) {}
+
+  /** Queues a message while the chat is alive and the recipient's queue has room. */
+  add(chatId: string, recipientRole: Role, envelope: EnvelopeJson): Promise<QueueOutcome> {
     const liveChat = and(eq(chats.id, chatId), gt(chats.expiresAt, sql`now()`));
+    const theirs = and(
+      eq(queuedMessages.chatId, chatId),
+      eq(queuedMessages.recipientRole, recipientRole),
+    );
     const message = { chatId, recipientRole, envelope };
 
     return this.db.transaction(async (tx) => {
-      // A shared lock: the expiry job can't delete the chat while this message goes in.
-      const [chat] = await tx.select({ id: chats.id }).from(chats).where(liveChat).for("share");
-      if (!chat) return null;
+      // Locks the chat row: messages to one chat go in one at a time, so the count is exact,
+      // and the expiry job can't delete the chat meanwhile.
+      const [chat] = await tx.select({ id: chats.id }).from(chats).where(liveChat).for("update");
+      if (!chat) return { status: "not-found" };
+      const [waiting] = await tx.select({ total: count() }).from(queuedMessages).where(theirs);
+      if ((waiting?.total ?? 0) >= this.maxPerRecipient) return { status: "full" };
       const [row] = await tx.insert(queuedMessages).values(message).returning();
-      return row ? { chatId, msgId: row.id, envelope } : null;
+      if (!row) throw new Error("A queued message was saved without an id");
+      return { status: "queued", delivery: { chatId, msgId: row.id, envelope } };
     });
   }
 

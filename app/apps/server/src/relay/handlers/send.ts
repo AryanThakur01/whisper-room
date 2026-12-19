@@ -23,10 +23,15 @@ export class SendHandler {
     if (!role) throw new RelayError("UNAUTHORIZED", "You don't have a seat in this chat");
 
     const recipient = OTHER_SEAT[role];
-    const delivery = await this.queue.add(payload.chatId, recipient, payload.envelope);
-    if (!delivery) throw new RelayError("CHAT_NOT_FOUND", "This chat doesn't exist or has ended");
+    const outcome = await this.queue.add(payload.chatId, recipient, payload.envelope);
+    if (outcome.status === "not-found") {
+      throw new RelayError("CHAT_NOT_FOUND", "This chat doesn't exist or has ended");
+    }
+    if (outcome.status === "full") {
+      throw new RelayError("QUEUE_FULL", "Too many messages are waiting for the other person");
+    }
 
-    this.courier.deliver(socket, delivery, recipient);
-    return { msgId: delivery.msgId };
+    this.courier.deliver(socket, outcome.delivery, recipient);
+    return { msgId: outcome.delivery.msgId };
   }
 }

@@ -101,4 +101,13 @@ describe("send", () => {
     const result = await alice.emitWithAck("send", { chatId, ...fields } as never);
     expect(result).toMatchObject({ ok: false, error: { code: "BAD_REQUEST" } });
   });
+
+  it("answers QUEUE_FULL once 500 messages already wait for the other person", async () => {
+    const { alice, bob, chatId } = await aliceAndBob();
+    bob.disconnect();
+    const waiting = { chatId, recipientRole: "guest" as const, envelope: Requests.envelope() };
+    await database.db.insert(queuedMessages).values(Array.from({ length: 500 }, () => waiting));
+    const result = await alice.emitWithAck("send", { chatId, envelope: Requests.envelope() });
+    expect(result).toMatchObject({ ok: false, error: { code: "QUEUE_FULL" } });
+  });
 });
