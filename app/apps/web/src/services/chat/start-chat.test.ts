@@ -31,7 +31,7 @@ describe("StartChat", () => {
   it("returns the relay's chat id and expiry with the share link", async () => {
     const { chat, fingerprint } = await startChat();
     expect(chat).toMatchObject(CREATED);
-    expect(chat.link).toBe(`${ORIGIN}/r/${CREATED.chatId}#${fingerprint}`);
+    expect(chat.link).toBe(`${ORIGIN}/chat/${CREATED.chatId}#${fingerprint}`);
   });
 
   it("builds a link whose fingerprint verifies the bundle it sent", async () => {
@@ -51,11 +51,12 @@ describe("StartChat", () => {
     expect(fields).toEqual(["identityKey", "oneTimePreKey", "signedPreKey"]);
   });
 
-  it("keeps the host's session in memory, with the token it sent and no guest yet", async () => {
-    const { sessions, request } = await startChat();
+  it("keeps the host's session with its token and link, and no guest yet", async () => {
+    const { sessions, request, chat } = await startChat();
     const session = sessions.get(CREATED.chatId);
     expect(session).toMatchObject({ role: "host", token: request.token, peer: null });
     expect(session?.expiresAt).toBe(CREATED.expiresAt);
+    expect(session?.link).toBe(chat.link);
   });
 
   it("keeps the private keys that match the bundle it sent", async () => {

@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { HostKeys } from "@whisper-room/protocol";
 import { ChatChannel } from "./chat-channel";
-import { ChatSessions, type ChatMessage, type ChatSession } from "./chat-sessions";
+import {
+  ChatSessions,
+  isWaitingForGuest,
+  type ChatMessage,
+  type ChatSession,
+} from "./chat-sessions";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 const HELLO: ChatMessage = { id: "m1", body: "hello", ts: 1, from: "me", status: "sending" };
@@ -82,5 +87,80 @@ describe("ChatSessions", () => {
     expect(sessions.endReason(CHAT_ID)).toBeUndefined();
     sessions.end(CHAT_ID, "expired");
     expect(sessions.endReason(CHAT_ID)).toBe("expired");
+  });
+});
+
+describe("ChatSessions with persistence", () => {
+  function persistedStore() {
+    const persistence = { save: vi.fn(), remove: vi.fn() };
+    const sessions = new ChatSessions();
+    sessions.persistTo(persistence);
+    return { sessions, persistence };
+  }
+
+  it("saves a chat on every change, with its latest state", () => {
+    const { sessions, persistence } = persistedStore();
+    sessions.save(hostSession());
+    sessions.setPeer(CHAT_ID, { name: "Guest" });
+    sessions.addMessage(CHAT_ID, HELLO);
+    sessions.setStatus(CHAT_ID, "m1", "sent");
+    expect(persistence.save).toHaveBeenCalledTimes(4);
+    const latest = persistence.save.mock.calls.at(-1)![0] as ChatSession;
+    expect(latest.messages[0]?.status).toBe("sent");
+  });
+
+  it("removes a chat's record when it ends", () => {
+    const { sessions, persistence } = persistedStore();
+    sessions.save(hostSession());
+    sessions.end(CHAT_ID, "expired");
+    expect(persistence.remove).toHaveBeenCalledWith(CHAT_ID);
+  });
+
+  it("saves nothing before persistence is turned on", () => {
+    const persistence = { save: vi.fn(), remove: vi.fn() };
+    const sessions = new ChatSessions();
+    sessions.save(hostSession());
+    sessions.persistTo(persistence);
+    expect(persistence.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("ChatSessions.all", () => {
+  it("lists every live chat and drops ended ones", () => {
+    const sessions = new ChatSessions();
+    sessions.save(hostSession());
+    sessions.save({ ...hostSession(), chatId: "other" });
+    sessions.end(CHAT_ID, "expired");
+    expect(sessions.all().map((session) => session.chatId)).toEqual(["other"]);
+  });
+});
+
+describe("ChatSessions.subscribeAll", () => {
+  it("hears every chat's changes, including a new chat and an ended one", () => {
+    const sessions = new ChatSessions();
+    const listener = vi.fn();
+    const stop = sessions.subscribeAll(listener);
+    sessions.save(hostSession());
+    sessions.setPeer(CHAT_ID, { name: "Guest" });
+    sessions.end(CHAT_ID, "expired");
+    stop();
+    sessions.save(hostSession("other"));
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns the same list until something changes, so React can tell", () => {
+    const sessions = storeWithChat();
+    const first = sessions.all();
+    expect(sessions.all()).toBe(first);
+    sessions.setPeer(CHAT_ID, { name: "Guest" });
+    expect(sessions.all()).not.toBe(first);
+  });
+});
+
+describe("isWaitingForGuest", () => {
+  it("is true only for a host whose guest isn't known yet", () => {
+    expect(isWaitingForGuest(hostSession())).toBe(true);
+    expect(isWaitingForGuest({ ...hostSession(), peer: { name: "Guest" } })).toBe(false);
+    expect(isWaitingForGuest({ ...hostSession(), role: "guest" })).toBe(false);
   });
 });

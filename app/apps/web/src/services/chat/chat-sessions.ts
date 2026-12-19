@@ -22,25 +22,52 @@ interface ChatSession {
   peer: ChatPeer | null;
   messages: ChatMessage[];
   channel: ChatChannel;
+  /** The host's share link, kept so the waiting screen can show it again after a refresh. */
+  link?: string;
+}
+
+/** A host whose guest hasn't arrived; a guest always has the other person, the host, there. */
+function isWaitingForGuest(session: ChatSession): boolean {
+  return session.role === "host" && session.peer === null;
 }
 
 type Listener = () => void;
 
-// Leaving and the other person leaving join these in slice 5.
+/** Where sessions are kept between page loads (the encrypted vault). */
+interface SessionPersistence {
+  save(session: ChatSession): void;
+  remove(chatId: string): void;
+}
+
+// Leaving and the other person leaving join these in slice 6.
 type EndReason = "expired";
 
 /**
- * This tab's open chats, by chat id; memory only, gone on refresh (technical design section 10.1).
+ * This browser's chats, by chat id; saved to the encrypted vault once `persistTo` is called.
  * Every change replaces the session object, so screens that subscribe can tell something changed.
  */
 class ChatSessions {
   private readonly byChatId = new Map<string, ChatSession>();
   private readonly listeners = new Map<string, Set<Listener>>();
+  private readonly allListeners = new Set<Listener>();
+  private snapshot: ChatSession[] | null = null;
   private readonly endReasons = new Map<string, EndReason>();
+  private persistence: SessionPersistence | null = null;
+
+  /** From now on every change is also saved; sessions loaded before this aren't saved again. */
+  persistTo(persistence: SessionPersistence): void {
+    this.persistence = persistence;
+  }
 
   save(session: ChatSession): void {
     this.byChatId.set(session.chatId, session);
-    this.notify(session.chatId);
+    this.changed(session);
+  }
+
+  /** Every chat this browser holds, in the order they were added. */
+  all(): ChatSession[] {
+    this.snapshot ??= [...this.byChatId.values()];
+    return this.snapshot;
   }
 
   get(chatId: string): ChatSession | undefined {
@@ -69,10 +96,17 @@ class ChatSessions {
     return () => chatListeners.delete(listener);
   }
 
+  /** Calls `listener` after any chat changes, starts or ends; returns a function that stops it. */
+  subscribeAll(listener: Listener): () => void {
+    this.allListeners.add(listener);
+    return () => this.allListeners.delete(listener);
+  }
+
   /** Every end path wipes the chat's keys and messages; only the reason is kept, for the screen. */
   end(chatId: string, reason: EndReason): void {
     this.byChatId.delete(chatId);
     this.endReasons.set(chatId, reason);
+    this.persistence?.remove(chatId);
     this.notify(chatId);
   }
 
@@ -83,13 +117,29 @@ class ChatSessions {
   private update(chatId: string, change: (session: ChatSession) => ChatSession): void {
     const session = this.byChatId.get(chatId);
     if (!session) return;
-    this.byChatId.set(chatId, change(session));
-    this.notify(chatId);
+    const updated = change(session);
+    this.byChatId.set(chatId, updated);
+    this.changed(updated);
+  }
+
+  private changed(session: ChatSession): void {
+    this.persistence?.save(session);
+    this.notify(session.chatId);
   }
 
   private notify(chatId: string): void {
+    this.snapshot = null;
     this.listeners.get(chatId)?.forEach((listener) => listener());
+    this.allListeners.forEach((listener) => listener());
   }
 }
 
-export { ChatSessions, type ChatMessage, type ChatPeer, type ChatSession, type EndReason };
+export {
+  ChatSessions,
+  isWaitingForGuest,
+  type ChatMessage,
+  type ChatPeer,
+  type ChatSession,
+  type EndReason,
+  type SessionPersistence,
+};

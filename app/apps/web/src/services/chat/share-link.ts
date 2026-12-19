@@ -1,4 +1,4 @@
-const INVITE_PATH = /^\/r\/([A-Za-z0-9_-]{22})$/;
+const INVITE_PATH = /^\/chat\/([A-Za-z0-9_-]{22})$/;
 const FINGERPRINT = /^[A-Za-z0-9_-]{22}$/;
 
 /** What a guest needs from a share link: which chat, and the host fingerprint to check keys against. */
@@ -10,7 +10,7 @@ interface Invite {
 /** The link a host shares; the fingerprint after # never reaches the server (technical design section 4). */
 class ShareLink {
   static build(origin: string, chatId: string, fingerprint: string): string {
-    const path = new URL(`/r/${chatId}`, origin);
+    const path = new URL(`/chat/${chatId}`, origin);
     return `${path.href}#${fingerprint}`;
   }
 

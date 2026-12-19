@@ -58,3 +58,38 @@ describe("ChatChannel for the guest", () => {
     expect(guest.receive(host.send(text("hello")))).toEqual(text("hello"));
   });
 });
+
+describe("ChatChannel export and restore", () => {
+  const reload = (channel: ChatChannel) =>
+    ChatChannel.restore(JSON.parse(JSON.stringify(channel.export())));
+
+  it("restores a host still waiting for the guest's first message", () => {
+    const hostKeys = HostKeys.generate();
+    const guest = GuestMessages.for(hostKeys);
+    const restored = reload(ChatChannel.forHost(hostKeys));
+    expect(restored.receive(guest.next(PROFILE))).toEqual(PROFILE);
+  });
+
+  it("restores a host mid-conversation", () => {
+    const hostKeys = HostKeys.generate();
+    const guest = GuestMessages.for(hostKeys);
+    const channel = ChatChannel.forHost(hostKeys);
+    channel.receive(guest.next(PROFILE));
+    const restored = reload(channel);
+    expect(restored.receive(guest.next(text("hi")))).toEqual(text("hi"));
+    expect(guest.read(restored.send(text("hello")))).toEqual(text("hello"));
+  });
+
+  it("restores a guest mid-conversation", () => {
+    const hostKeys = HostKeys.generate();
+    const bundle = PreKeyBundle.fromJSON(hostKeys.toBundle().toJSON());
+    const handshake = X3dhInitiator.start(bundle, hostKeys.fingerprint);
+    const guest = ChatChannel.forGuest(DoubleRatchet.initiator(handshake));
+    const host = ChatChannel.forHost(hostKeys);
+    host.receive({ ...guest.send(PROFILE), x3dh: handshake.header.toJSON() });
+
+    const restored = reload(guest);
+    expect(host.receive(restored.send(text("still here")))).toEqual(text("still here"));
+    expect(restored.receive(host.send(text("welcome back")))).toEqual(text("welcome back"));
+  });
+});

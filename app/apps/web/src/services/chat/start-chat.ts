@@ -29,9 +29,9 @@ class StartChat {
     const { chatId, expiresAt } = await this.relay.createChat(request);
 
     const channel = ChatChannel.forHost(hostKeys);
-    const session = { role: "host" as const, chatId, token, expiresAt, channel };
-    this.sessions.save({ ...session, peer: null, messages: [] });
     const link = ShareLink.build(this.origin, chatId, hostKeys.fingerprint);
+    const session = { role: "host" as const, chatId, token, expiresAt, channel, link };
+    this.sessions.save({ ...session, peer: null, messages: [] });
     return { chatId, expiresAt, link };
   }
 }
