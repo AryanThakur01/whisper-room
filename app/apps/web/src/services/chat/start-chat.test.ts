@@ -19,10 +19,13 @@ class RecordingRelay {
   }
 }
 
+const STARTED_AT = 1_765_800_000_000;
+
 async function startChat(lifetimeHours = 24) {
   const relay = new RecordingRelay();
   const sessions = new ChatSessions();
-  const chat = await new StartChat(relay, ORIGIN, sessions).run(lifetimeHours);
+  const clock = { now: () => STARTED_AT };
+  const chat = await new StartChat(relay, ORIGIN, sessions, clock).run(lifetimeHours);
   const fingerprint = new URL(chat.link).hash.slice(1);
   return { chat, sessions, fingerprint, request: relay.requests[0]! };
 }
@@ -57,6 +60,7 @@ describe("StartChat", () => {
     expect(session).toMatchObject({ role: "host", token: request.token, peer: null });
     expect(session?.expiresAt).toBe(CREATED.expiresAt);
     expect(session?.link).toBe(chat.link);
+    expect(session?.startedAt).toBe(STARTED_AT);
   });
 
   it("keeps the private keys that match the bundle it sent", async () => {

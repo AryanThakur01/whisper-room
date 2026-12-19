@@ -118,15 +118,17 @@ describe("HomePage chat lists", () => {
   it("shows whether the other person has joined, and the time left", () => {
     renderHome(vi.fn(), storeWith({ chatId: "c1", role: "host", hoursLeft: 3 }));
     const row = within(list("Started by you")).getByRole("button");
-    expect(row).toHaveTextContent("Waiting for someone to join");
-    expect(row).toHaveTextContent("Waiting · ends in 3 h 0 m");
+    expect(row).toHaveTextContent("Started earlier");
+    expect(row).toHaveTextContent("Waiting");
+    expect(row).toHaveTextContent("Ends in 3 h 0 m");
   });
 
   it("shows a joined chat as active, since its host is already there", () => {
     renderHome(vi.fn(), storeWith({ chatId: "c1", role: "guest" }));
     const row = within(list("Joined")).getByRole("button");
     expect(row).toHaveTextContent("Guest");
-    expect(row).toHaveTextContent("Active · ends in 2 h 0 m");
+    expect(row).toHaveTextContent("Active");
+    expect(row).toHaveTextContent("Ends in 2 h 0 m");
     expect(row).not.toHaveTextContent("Waiting");
   });
 
@@ -162,5 +164,16 @@ describe("HomePage chat lists", () => {
     renderHome(vi.fn(), sessions);
     expect(sessions.all()).toEqual([]);
     expect(screen.queryByRole("region", { name: "Joined" })).not.toBeInTheDocument();
+  });
+
+  it("names a waiting chat by when it started", () => {
+    const sessions = storeWith({ chatId: "c1", role: "host" });
+    const started = new Date(NOW);
+    started.setHours(14, 5);
+    sessions.save({ ...sessions.get("c1")!, startedAt: started.getTime() });
+    renderHome(vi.fn(), sessions);
+    expect(within(list("Started by you")).getByRole("button")).toHaveTextContent(
+      /Started 2:05\sPM/i,
+    );
   });
 });

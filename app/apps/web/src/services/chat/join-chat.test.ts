@@ -14,6 +14,8 @@ import {
 import { ChatSessions } from "@/services/chat/chat-sessions";
 import { JoinChat } from "@/services/chat/join-chat";
 import { Payload } from "@/services/chat/payload";
+
+const JOINED_AT = 1_765_800_000_000;
 import type { Invite } from "@/services/chat/share-link";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
@@ -40,7 +42,8 @@ function setUp() {
   const relay = new AliceRelay();
   const invite: Invite = { chatId: CHAT_ID, fingerprint: relay.alice.fingerprint };
   const sessions = new ChatSessions();
-  return { relay, invite, sessions, joinChat: new JoinChat(relay, sessions) };
+  const joinChat = new JoinChat(relay, sessions, { now: () => JOINED_AT });
+  return { relay, invite, sessions, joinChat };
 }
 
 describe("JoinChat", () => {
@@ -98,6 +101,7 @@ describe("JoinChat", () => {
     await joinChat.join(invite);
     const session = sessions.get(CHAT_ID);
     expect(session).toMatchObject({ role: "guest", token: relay.joins[0]!.token, peer: null });
+    expect(session?.startedAt).toBe(JOINED_AT);
     expect(session?.expiresAt).toBe(EXPIRES_AT);
   });
 

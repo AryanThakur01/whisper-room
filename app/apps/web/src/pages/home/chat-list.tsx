@@ -1,4 +1,5 @@
-import { Card, CardTitle } from "@/components/elements/card";
+import { Card } from "@/components/elements/card";
+import { Text } from "@/components/elements/text";
 import type { Clock } from "@/hooks/use-countdown";
 import type { ChatSession, ChatSessions } from "@/services/chat/chat-sessions";
 import { ChatRow } from "./chat-row";
@@ -19,9 +20,9 @@ function ChatList({ title, chats, sessions, clock, onOpen }: ChatListProps) {
   return (
     <Card asChild className="w-full max-w-md gap-1 p-3 text-start">
       <section aria-labelledby={headingId}>
-        <CardTitle id={headingId} className="px-3 pt-2 pb-1">
+        <Text id={headingId} as="h2" variant="label" tone="muted" className="px-3 pt-1 pb-1">
           {title}
-        </CardTitle>
+        </Text>
         <ul className="flex flex-col">
           {soonestFirst.map((chat) => (
             <ChatRow

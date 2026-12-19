@@ -24,6 +24,8 @@ interface ChatSession {
   channel: ChatChannel;
   /** The host's share link, kept so the waiting screen can show it again after a refresh. */
   link?: string;
+  /** When this browser started or joined the chat; missing on chats saved before it existed. */
+  startedAt?: number;
 }
 
 /** A host whose guest hasn't arrived; a guest always has the other person, the host, there. */

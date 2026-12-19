@@ -6,6 +6,7 @@ const iconBadgeVariants = cva("inline-flex shrink-0 items-center justify-center 
   variants: {
     tone: {
       surface: "bg-surface text-accent",
+      lavender: "bg-tint-lavender text-accent",
       accent: "bg-accent text-on-accent",
       danger: "bg-danger text-on-danger",
     },

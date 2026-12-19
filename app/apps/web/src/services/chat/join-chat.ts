@@ -34,6 +34,7 @@ class JoinChat {
   constructor(
     private readonly relay: GuestRelay,
     private readonly sessions: ChatSessions,
+    private readonly clock: { now(): number } = Date,
   ) {}
 
   async join(invite: Invite): Promise<GuestChat> {
@@ -50,7 +51,7 @@ class JoinChat {
     const { expiresAt, peerOnline } = await this.relay.join({ chatId, token, envelope });
     const channel = ChatChannel.forGuest(ratchet);
     const session = { role: "guest" as const, chatId, token, expiresAt, channel };
-    this.sessions.save({ ...session, peer: null, messages: [] });
+    this.sessions.save({ ...session, peer: null, messages: [], startedAt: this.clock.now() });
     return { chatId, expiresAt, peerOnline };
   }
 }

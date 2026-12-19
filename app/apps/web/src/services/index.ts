@@ -45,8 +45,8 @@ const services = {
   restoreChats,
   clock,
   relayConfig: new RelayConfigClient(config.relayUrl),
-  startChat: new StartChat(relay, config.appUrl, sessions),
-  joinChat: new JoinChat(relay, sessions),
+  startChat: new StartChat(relay, config.appUrl, sessions, clock),
+  joinChat: new JoinChat(relay, sessions, clock),
   outbox: new Outbox(relay, sessions),
 };
 

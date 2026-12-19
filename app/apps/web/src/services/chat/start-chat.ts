@@ -19,6 +19,7 @@ class StartChat {
     private readonly relay: ChatCreator,
     private readonly origin: string,
     private readonly sessions: ChatSessions,
+    private readonly clock: { now(): number } = Date,
   ) {}
 
   async run(lifetimeHours: number): Promise<HostedChat> {
@@ -31,7 +32,7 @@ class StartChat {
     const channel = ChatChannel.forHost(hostKeys);
     const link = ShareLink.build(this.origin, chatId, hostKeys.fingerprint);
     const session = { role: "host" as const, chatId, token, expiresAt, channel, link };
-    this.sessions.save({ ...session, peer: null, messages: [] });
+    this.sessions.save({ ...session, peer: null, messages: [], startedAt: this.clock.now() });
     return { chatId, expiresAt, link };
   }
 }
