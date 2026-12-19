@@ -1,0 +1,109 @@
+name: Deploy
+
+# Every push to prod (merges included) ships to https://whisper.aryanthakur.dev, after the same checks as CI.
+on:
+  push:
+    branches: [prod]
+
+# One deploy at a time; a newer push waits instead of cutting one off half way.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  # Terraform output github_deploy_role_arn (infrastructure/whisper-room/github.tf); may only fetch the relay's SSH login.
+  ROLE_ARN: arn:aws:iam::980989823308:role/github-deploy-whisper-room
+  RELAY_INSTANCE: whisper-room-relay
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # GitHub's OIDC token, swapped for short-lived AWS credentials: no AWS keys stored anywhere.
+      id-token: write
+
+    env:
+      ENV: production
+      ARTIFACTS: ${{ github.workspace }}/artifacts
+      INFRA: ${{ github.workspace }}/infrastructure/whisper-room
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The Ansible playbooks and the Lightsail login helper live with the rest of the infrastructure.
+      - name: Checkout infrastructure
+        uses: actions/checkout@v7
+        with:
+          repository: AryanThakur01/infrastructure
+          path: infrastructure
+          sparse-checkout: whisper-room
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: app/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: app/.nvmrc
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build for production
+        run: pnpm build
+
+      # relay.tar.gz: built code, migrations and production dependencies only (no source, no .env).
+      - name: Package the release
+        run: |
+          mkdir -p "$ARTIFACTS"
+          pnpm --filter server deploy --prod --legacy "$RUNNER_TEMP/relay"
+          tar -czf "$ARTIFACTS/relay.tar.gz" -C "$RUNNER_TEMP/relay" dist migrations node_modules package.json
+          tar -czf "$ARTIFACTS/web.tar.gz" -C apps/web/dist .
+          pnpm --filter web caddy-headers "$ARTIFACTS/headers.caddy"
+          ls -lh "$ARTIFACTS"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install Ansible
+        run: |
+          pipx install "ansible-core~=2.18"
+          ansible-galaxy collection install -r "$INFRA/ansible/requirements.yml"
+
+      - name: Deploy
+        env:
+          ANSIBLE_CONFIG: ${{ env.INFRA }}/ansible/ansible.cfg
+        run: |
+          RELEASE_ID="${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          "$INFRA/lightsail-access.sh" "$RELAY_INSTANCE" "$RUNNER_TEMP/access"
+          ansible-playbook \
+            -i "$RUNNER_TEMP/access/inventory.ini" \
+            -e "release_id=$RELEASE_ID" \
+            -e "artifacts_dir=$ARTIFACTS" \
+            "$INFRA/ansible/deploy.yml"
+
+      # The temporary SSH key expires on its own; remove it anyway.
+      - name: Remove the SSH login
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/access"
