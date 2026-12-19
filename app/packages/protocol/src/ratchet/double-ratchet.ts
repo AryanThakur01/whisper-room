@@ -6,6 +6,7 @@ import { RatchetKdf } from "./kdf";
 import { MessageCipher } from "./message-cipher";
 import { MessageHeader } from "./message-header";
 import { RatchetState, type RatchetStateSecrets } from "./ratchet-state";
+import { SafetyCode } from "../keys/safety-code";
 import { SkippedKeys } from "./skipped-keys";
 
 /** One encrypted message: the clear header and the ciphertext. */
@@ -61,6 +62,12 @@ export class DoubleRatchet {
     });
 
     return new DoubleRatchet(state, associatedData);
+  }
+
+  /** The code both people compare; the session data is the guest's and the host's identity keys. */
+  safetyCode(): SafetyCode {
+    const half = SESSION_DATA_LENGTH / 2;
+    return SafetyCode.of(this.sessionData.subarray(0, half), this.sessionData.subarray(half));
   }
 
   /** The session as plain data; named `export`, not `toJSON`, so it never leaks by accident. */
