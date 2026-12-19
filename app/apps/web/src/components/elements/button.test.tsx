@@ -17,7 +17,7 @@ describe("Button", () => {
         End chat
       </Button>,
     );
-    expect(screen.getByRole("button")).toHaveClass("bg-danger", "h-14", "w-full");
+    expect(screen.getByRole("button")).toHaveClass("bg-danger", "h-11", "w-full");
   });
 
   it("calls onClick, but not when disabled", async () => {

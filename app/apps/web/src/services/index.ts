@@ -3,6 +3,7 @@ import { Expiries } from "@/services/chat/expiries";
 import { Inbox } from "@/services/chat/inbox";
 import { JoinChat } from "@/services/chat/join-chat";
 import { EndChat } from "@/services/chat/end-chat";
+import { NewChatPrompt } from "@/services/chat/new-chat-prompt";
 import { Outbox } from "@/services/chat/outbox";
 import { ProfileReply } from "@/services/chat/profile-reply";
 import { PeerDepartures } from "@/services/chat/peer-departures";
@@ -66,6 +67,7 @@ const services = {
   outbox: new Outbox(relay, sessions, () => clock.now()),
   endChat: new EndChat(relay, sessions),
   nameMemory: new NameMemory(nameStorage),
+  newChatPrompt: new NewChatPrompt(),
 };
 
 export { services };

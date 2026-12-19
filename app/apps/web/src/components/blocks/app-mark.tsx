@@ -7,7 +7,7 @@ const appMarkVariants = cva(
   {
     variants: {
       size: {
-        sm: "size-10 rounded-[14px] [&_svg]:size-5",
+        sm: "size-9 rounded-[11px] [&_svg]:size-[18px]",
         lg: "size-16 rounded-[22px] [&_svg]:size-7",
       },
     },

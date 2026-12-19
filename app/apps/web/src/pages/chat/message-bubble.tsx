@@ -16,8 +16,10 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   const mine = message.from === "me";
   const status = mine ? STATUS_LABEL[message.status] : undefined;
   const bubble = cn(
-    "max-w-[80%] rounded-bubble px-4 py-2.5 text-start break-words whitespace-pre-wrap",
-    mine ? "accent-fill bg-accent text-on-accent shadow-solid" : "bg-surface shadow-raised-sm",
+    "max-w-[80%] rounded-bubble px-3.5 py-2 text-start break-words whitespace-pre-wrap sm:max-w-[65%]",
+    mine
+      ? "accent-fill rounded-br-md bg-accent text-on-accent shadow-solid"
+      : "rounded-bl-md bg-surface-muted text-ink",
   );
 
   return (

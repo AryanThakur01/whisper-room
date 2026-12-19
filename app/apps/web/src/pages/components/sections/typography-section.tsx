@@ -14,7 +14,7 @@ const SAMPLES: [TextVariant, string][] = [
   ["label", "Your name"],
   ["label-sm", "Online"],
   ["code", "4821 0937 5512"],
-  ["code-sm", "whisperroom.app/chat/k7Qz2mPa"],
+  ["code-sm", "whisperroom.app/chats/k7Qz2mPa"],
 ];
 
 const TONES = ["default", "muted", "disabled", "accent", "danger"] as const;

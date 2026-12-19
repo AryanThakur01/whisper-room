@@ -27,15 +27,14 @@ function CopyField({ label, value, className }: CopyFieldProps) {
   };
 
   // Phones: link pill above a full-width button. Wider screens: one pill with the button inside.
+  // One sunken row at every width; the ring shows on the row while the link is focused.
   const classes = cn(
-    "flex w-full flex-col gap-3",
-    "sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:bg-surface sm:py-2 sm:pr-2 sm:pl-5 sm:shadow-sunken",
+    "flex w-full items-center gap-2 rounded-control bg-surface-muted py-1 ps-3.5 pe-1 shadow-sunken",
+    "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
     className,
   );
-  const field = cn(
-    "focus-ring h-12 w-full min-w-0 truncate rounded-full bg-surface px-5 font-mono text-code-sm text-ink shadow-sunken outline-none",
-    "sm:h-auto sm:flex-1 sm:rounded-none sm:bg-transparent sm:px-0 sm:shadow-none",
-  );
+  const field =
+    "min-w-0 flex-1 truncate bg-transparent font-mono text-code-sm text-ink outline-none";
   return (
     <div data-slot="copy-field" className={classes}>
       <input
@@ -45,7 +44,7 @@ function CopyField({ label, value, className }: CopyFieldProps) {
         onFocus={(event) => event.target.select()}
         className={field}
       />
-      <Button size="sm" onClick={copy} className="h-12 w-full rounded-full sm:h-10 sm:w-auto">
+      <Button size="sm" onClick={copy}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {copied ? "Copied" : "Copy"}
       </Button>

@@ -6,7 +6,7 @@ import { cn } from "@/utils/cn";
 const buttonVariants = cva(
   [
     "focus-ring clay-motion inline-flex shrink-0 cursor-pointer items-center justify-center gap-2",
-    "whitespace-nowrap rounded-control select-none [&_svg]:size-5 [&_svg]:shrink-0",
+    "whitespace-nowrap rounded-control select-none [&_svg]:size-4 [&_svg]:shrink-0",
     "disabled:pointer-events-none disabled:bg-surface-disabled disabled:bg-none disabled:text-ink-disabled disabled:shadow-none",
   ],
   {
@@ -23,18 +23,21 @@ const buttonVariants = cva(
           "active:scale-(--motion-press) active:shadow-solid-pressed",
         ],
         secondary: [
-          "bg-surface text-ink shadow-raised-sm",
-          "hover:shadow-hover",
+          "bg-surface text-ink shadow-raised-xs",
+          "hover:shadow-raised-sm",
           "active:scale-(--motion-press)",
         ],
         ghost: "text-ink-muted hover:bg-surface-muted hover:text-ink active:scale-(--motion-press)",
+        "danger-soft":
+          "bg-danger-soft text-danger hover:brightness-95 active:scale-(--motion-press)",
       },
       size: {
-        sm: "h-10 px-4 text-label",
-        md: "h-12 px-6 text-label-lg",
-        lg: "h-14 px-8 text-label-lg",
-        xl: "h-16 px-10 text-title [&_svg]:size-6",
-        icon: "size-12",
+        sm: "h-9 px-3 text-label",
+        md: "h-10 px-4 text-label",
+        lg: "h-11 px-5 text-label",
+        xl: "h-12 px-6 text-label-lg [&_svg]:size-5",
+        icon: "size-10 [&_svg]:size-5",
+        "icon-sm": "size-9",
       },
       fullWidth: {
         true: "w-full",

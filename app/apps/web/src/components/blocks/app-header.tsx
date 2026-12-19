@@ -1,28 +1,17 @@
-import { Lock } from "lucide-react";
-import { Chip } from "@/components/elements/chip";
 import { Text } from "@/components/elements/text";
-import { cn } from "@/utils/cn";
 import { AppMark } from "./app-mark";
 
-/** Logo and the encryption promise, at the top of every screen. */
-function AppHeader({ className }: { className?: string }) {
-  const classes = cn(
-    "mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-6 sm:px-8",
-    className,
-  );
+/** The logo bar for screens outside the app shell, such as the second-tab notice. */
+function AppHeader() {
   return (
-    <header data-slot="app-header" className={classes}>
-      <div className="flex items-center gap-3">
-        <AppMark />
-        <Text variant="title" as="span">
-          Whisper Room
-        </Text>
-      </div>
-      <Chip tone="mint">
-        <Lock aria-hidden="true" />
-        <span className="sm:hidden">Encrypted</span>
-        <span className="hidden sm:inline">End to end encrypted</span>
-      </Chip>
+    <header
+      data-slot="app-header"
+      className="flex h-16 shrink-0 items-center gap-2.5 border-b border-line px-5"
+    >
+      <AppMark />
+      <Text variant="label-lg" as="span" className="font-extrabold">
+        Whisper Room
+      </Text>
     </header>
   );
 }

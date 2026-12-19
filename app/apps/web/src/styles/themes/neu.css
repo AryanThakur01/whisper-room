@@ -7,10 +7,14 @@
   --tint-lavender: light-dark(#e4e1f3, #2c2a3a);
   --tint-mint: light-dark(#dcebe4, #26332f);
   --tint-peach: light-dark(#efe2da, #352d2a);
+  --danger-soft: light-dark(#efdfdb, #3a2624);
+  --line: light-dark(rgb(45 49 66 / 0.1), rgb(255 255 255 / 0.08));
 
   --ink: light-dark(#2d3142, #e8e9f0);
   --ink-muted: light-dark(#5c6178, #a3a7b8);
   --ink-disabled: light-dark(#9a9eb0, #5f6372);
+  --success: light-dark(#1d6446, #7bd9a9);
+  --warning: light-dark(#7d3d14, #f2b48a);
 
   --accent: light-dark(#5b3fd9, #a897ff);
   --on-accent: light-dark(#ffffff, #16121f);

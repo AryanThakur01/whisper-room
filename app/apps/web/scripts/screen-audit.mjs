@@ -15,11 +15,10 @@ const WIDTHS = [
   [390, 844],
   [1440, 900],
 ];
+// Neumorphism is parked for now; the redesign is clay only.
 const LOOKS = [
   ["clay", "light"],
   ["clay", "dark"],
-  ["neu", "light"],
-  ["neu", "dark"],
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -78,7 +77,7 @@ async function openBrowser(send, [width, height]) {
       (await s("Page.captureScreenshot", { format: "png", ...options })).data,
     go: async (url) => (await s("Page.navigate", { url }), await sleep(3000)),
     click: async (text) => {
-      await ev(`(() => { const el = [...document.querySelectorAll("button,a")].find((e) =>
+      await ev(`(() => { const el = [...document.querySelectorAll("button,a,[role=menuitem]")].find((e) =>
         (e.getAttribute("aria-label") || e.textContent).trim().startsWith(${JSON.stringify(text)}));
         if (!el) throw new Error("no control: " + ${JSON.stringify(text)}); el.click(); })()`);
       await sleep(1200);
@@ -117,7 +116,7 @@ async function contactSheet(send, name, width, files) {
     .join("");
   const html = `<!doctype html><body style="margin:0;background:#888;font:14px sans-serif">
     <h1 style="margin:8px">${name} · ${width}px</h1>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px">${cells}</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px">${cells}</div>
     <style>img{width:100%;display:block}figure{margin:0}figcaption{color:#fff;padding:4px}</style></body>`;
   const page = join(OUT, "shots", `${name}-${width}.html`);
   await writeFile(page, html);
@@ -177,6 +176,9 @@ try {
     await sleep(500);
     await host.click("All chats");
     sheets.push(["main-with-chats", await host.shootLooks("main-with-chats", width)]);
+    await host.ev(`document.querySelector('a[href^="/chats/"]').click()`);
+    await sleep(1200);
+    await host.click("More options");
     await host.click("End chat");
     sheets.push(["end-dialog", await host.shootLooks("end-dialog", width)]);
     await host.click("End for both of us");

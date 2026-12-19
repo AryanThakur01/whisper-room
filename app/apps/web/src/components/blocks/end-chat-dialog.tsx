@@ -14,14 +14,22 @@ import {
 } from "./dialog";
 
 type EndChatDialogProps = {
-  /** The control that opens it; rendered as the trigger. */
-  children: ReactNode;
+  /** The control that opens it; left out when something else (a menu item) opens it. */
+  children?: ReactNode;
   onConfirm: () => Promise<void>;
+  /** Set both to open it from outside, as a ⋮ menu does. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** Asks before ending a chat for both people; stays open with a reason if that fails. */
-function EndChatDialog({ children, onConfirm }: EndChatDialogProps) {
-  const [open, setOpen] = useState(false);
+function EndChatDialog({ children, onConfirm, ...control }: EndChatDialogProps) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = control.open ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    control.onOpenChange?.(next);
+    if (control.open === undefined) setOwnOpen(next);
+  };
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +54,7 @@ function EndChatDialog({ children, onConfirm }: EndChatDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>End this chat?</DialogTitle>

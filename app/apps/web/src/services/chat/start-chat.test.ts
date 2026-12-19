@@ -34,7 +34,7 @@ describe("StartChat", () => {
   it("returns the relay's chat id and expiry with the share link", async () => {
     const { chat, fingerprint } = await startChat();
     expect(chat).toMatchObject(CREATED);
-    expect(chat.link).toBe(`${ORIGIN}/chat/${CREATED.chatId}#${fingerprint}`);
+    expect(chat.link).toBe(`${ORIGIN}/chats/${CREATED.chatId}#${fingerprint}`);
   });
 
   it("builds a link whose fingerprint verifies the bundle it sent", async () => {

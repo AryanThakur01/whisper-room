@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShareButton } from "./share-button";
 
-const LINK = "https://whisperroom.app/chat/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
+const LINK = "https://whisperroom.app/chats/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
 
 afterEach(() => vi.unstubAllGlobals());
 

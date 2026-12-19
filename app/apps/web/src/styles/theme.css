@@ -7,9 +7,13 @@
   --color-tint-lavender: var(--tint-lavender);
   --color-tint-mint: var(--tint-mint);
   --color-tint-peach: var(--tint-peach);
+  --color-danger-soft: var(--danger-soft);
+  --color-line: var(--line);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-disabled: var(--ink-disabled);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);

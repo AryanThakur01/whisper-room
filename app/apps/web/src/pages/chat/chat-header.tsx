@@ -1,8 +1,6 @@
-import { ArrowLeft, Clock, X } from "lucide-react";
-import { EndChatDialog } from "@/components/blocks/end-chat-dialog";
-import { VerifyDialog } from "@/components/blocks/verify-dialog";
+import { ArrowLeft, Clock, EllipsisVertical, LogOut, ShieldCheck } from "lucide-react";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/blocks/menu";
 import { Button } from "@/components/elements/button";
-import { IconBadge } from "@/components/elements/icon-badge";
 import { StatusDot } from "@/components/elements/status-dot";
 import { Text } from "@/components/elements/text";
 
@@ -11,33 +9,51 @@ type ChatHeaderProps = {
   peerOnline: boolean;
   timeLeft: string;
   onHome: () => void;
-  onEnd: () => Promise<void>;
-  safetyCode: () => readonly string[] | null;
+  onVerify: () => void;
+  onEnd: () => void;
+  onLearn: () => void;
 };
 
-/** Who the chat is with, whether they are online, and how long the chat has left. */
-function ChatHeader(props: ChatHeaderProps) {
-  const { peerName, peerOnline, timeLeft, onHome, onEnd, safetyCode } = props;
+/** Who the chat is with, presence and time left; Verify, and ⋮ for the rest. */
+function ChatHeader({
+  peerName,
+  peerOnline,
+  timeLeft,
+  onHome,
+  onVerify,
+  onEnd,
+  onLearn,
+}: ChatHeaderProps) {
   return (
-    <header className="flex min-w-0 items-center gap-2 sm:gap-3">
-      <Button variant="ghost" size="icon" aria-label="All chats" onClick={onHome}>
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line ps-2 pe-2 sm:ps-4 sm:pe-3">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="All chats"
+        onClick={onHome}
+        className="lg:hidden"
+      >
         <ArrowLeft aria-hidden="true" />
       </Button>
-      <IconBadge tone="accent" size="md" className="size-10 shrink-0 shadow-raised-xs sm:size-12">
-        <Text variant="title" tone="inherit" as="span">
-          {peerName.charAt(0)}
-        </Text>
-      </IconBadge>
-      {/* Name and status shrink first, so the actions always stay on screen. */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Text variant="title" as="h1" className="truncate">
+      <span
+        aria-hidden="true"
+        className="accent-fill grid size-10 shrink-0 place-items-center rounded-tile bg-accent text-label text-on-accent"
+      >
+        {peerName.charAt(0).toUpperCase()}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col ps-1">
+        <Text variant="label-lg" as="h1" className="truncate">
           {peerName}
         </Text>
-        <Text variant="label-sm" tone="muted" numeric className="flex items-center gap-1 truncate">
-          <StatusDot status={peerOnline ? "online" : "offline"} />
+        <Text
+          variant="label-sm"
+          tone="muted"
+          numeric
+          className="flex items-center gap-1.5 truncate"
+        >
+          <StatusDot status={peerOnline ? "online" : "offline"} className="size-2" />
           <span>{peerOnline ? "Online" : "Offline"}</span>
           <span aria-hidden="true">·</span>
-          {/* A clock instead of the word "left" keeps it short on phones; readers still hear it. */}
           <span className="inline-flex min-w-0 items-center gap-1">
             <Clock aria-hidden="true" className="size-3 shrink-0" />
             <span className="truncate">
@@ -47,12 +63,40 @@ function ChatHeader(props: ChatHeaderProps) {
           </span>
         </Text>
       </div>
-      <VerifyDialog peerName={peerName} safetyCode={safetyCode} />
-      <EndChatDialog onConfirm={onEnd}>
-        <Button variant="ghost" size="icon" aria-label="End chat">
-          <X aria-hidden="true" />
-        </Button>
-      </EndChatDialog>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onVerify}
+        aria-label="Verify"
+        className="px-2.5 sm:px-3"
+      >
+        <ShieldCheck aria-hidden="true" />
+        <span className="hidden sm:inline" aria-hidden="true">
+          Verify
+        </span>
+      </Button>
+      <Menu>
+        <MenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="More options">
+            <EllipsisVertical aria-hidden="true" />
+          </Button>
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem onSelect={onVerify}>
+            <ShieldCheck aria-hidden="true" />
+            Verify safety code
+          </MenuItem>
+          <MenuItem onSelect={onLearn}>
+            <ShieldCheck aria-hidden="true" />
+            How this chat is protected
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem tone="danger" onSelect={onEnd}>
+            <LogOut aria-hidden="true" />
+            End chat…
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     </header>
   );
 }

@@ -11,4 +11,12 @@ function timeLeft(ms: number): string {
   return hours > 0 ? `${hours} h ${minutes} m` : `${minutes} m ${seconds} s`;
 }
 
-export { timeLeft };
+/** The largest unit only, for tight spaces such as a chat list row: "18 h", "52 m", "under 1 m". */
+function timeLeftShort(ms: number): string {
+  const left = Math.max(0, ms);
+  if (left >= HOUR) return `${Math.floor(left / HOUR)} h`;
+  if (left >= MINUTE) return `${Math.floor(left / MINUTE)} m`;
+  return "under 1 m";
+}
+
+export { timeLeft, timeLeftShort };

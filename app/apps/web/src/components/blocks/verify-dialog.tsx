@@ -1,5 +1,4 @@
-import { ShieldCheck } from "lucide-react";
-import { Button } from "@/components/elements/button";
+import type { ReactNode } from "react";
 import { Text } from "@/components/elements/text";
 import {
   Dialog,
@@ -14,19 +13,18 @@ type VerifyDialogProps = {
   peerName: string;
   /** Read when the popup opens; null while the code can't be made yet. */
   safetyCode: () => readonly string[] | null;
+  /** The control that opens it; left out when several places open the same dialog. */
+  children?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** R40: both people see the same code; if it matches, nobody swapped a key in between. */
-function VerifyDialog({ peerName, safetyCode }: VerifyDialogProps) {
+function VerifyDialog({ peerName, safetyCode, children, open, onOpenChange }: VerifyDialogProps) {
+  const control = open === undefined ? {} : { open, onOpenChange: onOpenChange ?? (() => {}) };
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="shrink-0 px-3">
-          <ShieldCheck aria-hidden="true" />
-          {/* Icon only on phones; the name stays for screen readers. */}
-          <span className="sr-only sm:not-sr-only">Verify</span>
-        </Button>
-      </DialogTrigger>
+    <Dialog {...control}>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent>
         <VerifyBody peerName={peerName} safetyCode={safetyCode} />
       </DialogContent>
@@ -35,7 +33,7 @@ function VerifyDialog({ peerName, safetyCode }: VerifyDialogProps) {
 }
 
 /** Mounted only while the popup is open, so the code is computed then and not on every render. */
-function VerifyBody({ peerName, safetyCode }: VerifyDialogProps) {
+function VerifyBody({ peerName, safetyCode }: Pick<VerifyDialogProps, "peerName" | "safetyCode">) {
   const code = safetyCode();
   return (
     <>

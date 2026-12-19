@@ -14,13 +14,21 @@ type StartActionProps = {
   onStart: () => void;
   /** The name field, shown first in the same block. */
   children?: ReactNode;
+  look?: "card" | "bare";
 };
 
 /** Pick how long the chat lasts, then start it. */
 function StartAction(props: StartActionProps) {
   const { starting, error, lifetimeOptionsHours, lifetimeHours, onLifetimeChange, onStart } = props;
   return (
-    <div className="flex w-full max-w-sm flex-col items-center gap-3">
+    <div
+      {...(props.look === "bare" ? {} : { id: "start" })}
+      className={
+        props.look === "bare"
+          ? "flex w-full flex-col gap-3 text-start"
+          : "flex w-full max-w-md scroll-mt-24 flex-col gap-3 rounded-card bg-surface p-4 text-start shadow-raised sm:p-5"
+      }
+    >
       {props.children}
       <LifetimePicker
         optionsHours={lifetimeOptionsHours}

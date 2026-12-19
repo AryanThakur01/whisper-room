@@ -37,7 +37,9 @@ const PAIRS: [string, string[], number][] = [
   ["ink", BACKGROUNDS, 4.5],
   ["ink-muted", BACKGROUNDS, 4.5],
   ["accent", ["canvas", "surface", "surface-muted", "tint-lavender"], 4.5],
-  ["danger", ["canvas", "surface"], 4.5],
+  ["danger", ["canvas", "surface", "danger-soft"], 4.5],
+  ["success", ["tint-mint", "surface", "canvas"], 4.5],
+  ["warning", ["tint-peach", "surface", "canvas"], 4.5],
   ["on-accent", ["accent"], 4.5],
   ["on-danger", ["danger"], 4.5],
   // Non-text: the focus ring and the online dot (WCAG 1.4.11).

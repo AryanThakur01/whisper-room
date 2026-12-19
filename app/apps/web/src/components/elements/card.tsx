@@ -7,8 +7,8 @@ import { Text } from "./text";
 const cardVariants = cva("flex flex-col", {
   variants: {
     size: {
-      card: "gap-6 rounded-card p-8 shadow-raised",
-      tile: "gap-3 rounded-tile p-6 shadow-raised-sm",
+      card: "gap-4 rounded-card p-5 shadow-raised",
+      tile: "gap-2 rounded-tile p-4 shadow-raised-sm",
     },
     tone: {
       surface: "bg-surface",

@@ -21,7 +21,7 @@ const NOW = 1_765_800_000_000;
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
-const LINK = `http://localhost:5173/chat/${CHAT_ID}#Xf3a9Lq0VbM2rT8wYc1eHg`;
+const LINK = `http://localhost:5173/chats/${CHAT_ID}#Xf3a9Lq0VbM2rT8wYc1eHg`;
 const INVITE: Invite = { chatId: CHAT_ID, fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
 
 type Options = {
@@ -99,7 +99,7 @@ describe("ChatPage", () => {
     renderChat(new ChatSessions());
     const title = "This chat isn't on this device";
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "Back to chats" })).toBeInTheDocument();
   });
 
   it("shows how long the chat has left", () => {
@@ -132,7 +132,7 @@ describe("ChatPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "This chat has expired" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "Back to chats" })).toBeInTheDocument();
   });
 
   it("shows whether the other person is online", () => {
@@ -161,10 +161,17 @@ describe("ChatPage", () => {
 describe("ChatPage for the host before the guest joins", () => {
   it("shows the link and its QR code while waiting", () => {
     renderChat(storeWith({ link: LINK }));
-    expect(screen.getByRole("heading", { name: "Your chat is ready" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Invite one person" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Share link" })).toHaveValue(LINK);
     expect(screen.getByRole("img", { name: "QR code of the share link" })).toBeInTheDocument();
     expect(screen.getByText("Ends in 5 h 12 m")).toBeInTheDocument();
+  });
+
+  it("can cancel the chat from the details beside the invite, after confirming", async () => {
+    const { endChat } = renderChat(storeWith({ link: LINK }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel this chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "End for both of us" }));
+    expect(endChat.run).toHaveBeenCalledWith(CHAT_ID);
   });
 
   it("switches to the conversation as soon as the guest is known", () => {
@@ -210,7 +217,8 @@ describe("ChatPage for a guest opening the link", () => {
 
 describe("ChatPage ending", () => {
   const endFor = async () => {
-    await userEvent.click(screen.getByRole("button", { name: "End chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /End chat/ }));
     await userEvent.click(screen.getByRole("button", { name: "End for both of us" }));
   };
 
@@ -238,13 +246,12 @@ describe("ChatPage ending", () => {
   it.each([
     ["peer-left", "The other person ended this chat"],
     ["ended", "This chat has ended"],
-    ["left", "You ended this chat"],
   ] as const)("explains a chat that ended because %s", (reason, title) => {
     const sessions = storeWith({ peer: { name: "Guest" } });
     renderChat(sessions);
     act(() => sessions.end(CHAT_ID, reason));
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "Back to chats" })).toBeInTheDocument();
   });
 });
 
@@ -273,7 +280,7 @@ describe("ChatPage by keyboard", () => {
 
   it("keeps focus inside End chat, and Escape keeps the chat", async () => {
     const { endChat } = renderChat(storeWith({ peer: { name: "Alice" } }));
-    screen.getByRole("button", { name: "End chat" }).focus();
+    screen.getByRole("button", { name: "End chat for both" }).focus();
     await userEvent.keyboard("{Enter}");
     const dialog = screen.getByRole("dialog", { name: "End this chat?" });
     for (let i = 0; i < 4; i++) {
@@ -282,5 +289,22 @@ describe("ChatPage by keyboard", () => {
     }
     await userEvent.keyboard("{Escape}");
     expect(endChat.run).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the chats when you end the open chat yourself, wherever you ended it", () => {
+    const sessions = storeWith({ peer: { name: "Guest" } });
+    const { onHome } = renderChat(sessions);
+    act(() => sessions.end(CHAT_ID, "left"));
+    expect(onHome).toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it("offers a new chat or the list when the other person ended it", async () => {
+    const sessions = storeWith({ peer: { name: "Guest" } });
+    const { onHome } = renderChat(sessions);
+    act(() => sessions.end(CHAT_ID, "peer-left"));
+    await userEvent.click(screen.getByRole("button", { name: "Back to chats" }));
+    expect(onHome).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "New chat" })).toBeInTheDocument();
   });
 });

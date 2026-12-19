@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { DeadEnd } from "@/components/blocks/dead-end";
+import { EndedPanel } from "@/components/blocks/ended-panel";
+import { Button } from "@/components/elements/button";
 import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
 import { NameField } from "@/components/blocks/name-field";
@@ -57,9 +58,11 @@ function JoinStep({ invite, joinChat, nameMemory }: JoinStepProps) {
 
   if (state in DEAD_ENDS) {
     return (
-      <StageLayout>
-        <DeadEnd {...DEAD_ENDS[state as keyof typeof DEAD_ENDS]} />
-      </StageLayout>
+      <EndedPanel {...DEAD_ENDS[state as keyof typeof DEAD_ENDS]}>
+        <Button asChild>
+          <a href="/">Start your own chat</a>
+        </Button>
+      </EndedPanel>
     );
   }
 

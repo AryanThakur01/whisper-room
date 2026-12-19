@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type RefObject } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Text } from "@/components/elements/text";
 import { cn } from "@/utils/cn";
@@ -8,18 +8,51 @@ const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;
 
 /** The popup itself, with a scrim behind it; focus stays inside until it closes. */
-function DialogContent({ className, ...props }: ComponentProps<typeof DialogPrimitive.Content>) {
+function DialogContent({
+  className,
+  children,
+  onCloseAutoFocus,
+  ...props
+}: ComponentProps<typeof DialogPrimitive.Content>) {
+  // A dialog opened from a menu or another panel has no trigger to return to, so focus goes
+  // back to whatever had it just before the dialog opened.
+  const opener = useRef<HTMLElement | null>(null);
+  const returnFocus = (event: Event) => {
+    onCloseAutoFocus?.(event);
+    if (event.defaultPrevented || !opener.current?.isConnected) return;
+    event.preventDefault();
+    opener.current.focus();
+  };
   const classes = cn(
-    "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-6",
-    "rounded-card bg-surface p-8 shadow-raised focus:outline-none",
+    "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-1/2 flex-col gap-5",
+    "rounded-card bg-surface p-6 shadow-raised focus:outline-none",
     className,
   );
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 bg-scrim" />
-      <DialogPrimitive.Content data-slot="dialog-content" className={classes} {...props} />
+      <DialogPrimitive.Content
+        data-slot="dialog-content"
+        className={classes}
+        onCloseAutoFocus={returnFocus}
+        {...props}
+      >
+        <RememberOpener into={opener} />
+        {children}
+      </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );
+}
+
+/**
+ * Mounts only when the dialog opens; its layout effect runs before Radix moves focus inside,
+ * so it sees the element that opened the dialog.
+ */
+function RememberOpener({ into }: { into: RefObject<HTMLElement | null> }) {
+  useLayoutEffect(() => {
+    into.current = document.activeElement as HTMLElement | null;
+  }, [into]);
+  return null;
 }
 
 function DialogHeader({ className, ...props }: ComponentProps<"div">) {

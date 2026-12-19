@@ -67,4 +67,13 @@ describe("EndChatDialog", () => {
     await confirm();
     expect(await screen.findByRole("alert")).toHaveTextContent("Wait a minute, then try again.");
   });
+
+  it("can be opened from outside, as from a menu item", async () => {
+    const onConfirm = vi.fn(async () => {});
+    const onOpenChange = vi.fn();
+    render(<EndChatDialog open onOpenChange={onOpenChange} onConfirm={onConfirm} />);
+    await confirm();
+    expect(onConfirm).toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });

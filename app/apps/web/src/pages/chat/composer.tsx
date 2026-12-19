@@ -24,15 +24,25 @@ function Composer({ onSend }: { onSend: (text: string) => void }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-1">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <Input
           aria-label="Message"
-          placeholder="Type a message"
+          placeholder="Write a message…"
+          className="h-11"
           value={draft}
           aria-invalid={tooLong || undefined}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button type="submit" size="icon" aria-label="Send message" disabled={!canSend}>
+        <Button
+          type="submit"
+          size="lg"
+          aria-label="Send message"
+          disabled={!canSend}
+          className="px-3 sm:px-5"
+        >
+          <span className="hidden sm:inline" aria-hidden="true">
+            Send
+          </span>
           <Send aria-hidden="true" />
         </Button>
       </div>

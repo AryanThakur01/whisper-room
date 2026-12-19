@@ -16,7 +16,7 @@ type NameFieldProps = {
 function NameField({ name, remember, onNameChange, onRememberChange }: NameFieldProps) {
   const rememberId = useId();
   return (
-    <div className="flex w-full flex-col items-center gap-2">
+    <div className="flex w-full flex-col items-start gap-2">
       <Input
         aria-label="Your name"
         value={name}
@@ -24,7 +24,6 @@ function NameField({ name, remember, onNameChange, onRememberChange }: NameField
         autoComplete="nickname"
         placeholder="Your name (optional)"
         onChange={(event) => onNameChange(event.target.value)}
-        className="text-center"
       />
       <Text asChild variant="label-sm" tone="muted">
         <label htmlFor={rememberId} className="inline-flex cursor-pointer items-center gap-2">
