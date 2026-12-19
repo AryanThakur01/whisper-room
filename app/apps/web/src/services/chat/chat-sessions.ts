@@ -26,6 +26,10 @@ interface ChatSession {
   link?: string;
   /** When this browser started or joined the chat; missing on chats saved before it existed. */
   startedAt?: number;
+  /** The name this person chose for the chat, sent to the other person inside it. */
+  myName?: string;
+  /** Host only: whether the host's own profile has reached the relay. */
+  profileSent?: boolean;
   /** Whether the other person's connection is open, as the relay last said; unknown means offline. */
   peerOnline?: boolean;
 }
@@ -87,6 +91,10 @@ class ChatSessions {
   /** This browser's own connection dropped, so nobody can be known to be online. */
   markAllOffline(): void {
     this.all().forEach((session) => this.setPeerOnline(session.chatId, false));
+  }
+
+  markProfileSent(chatId: string): void {
+    this.update(chatId, (session) => ({ ...session, profileSent: true }));
   }
 
   setPeer(chatId: string, peer: ChatPeer): void {

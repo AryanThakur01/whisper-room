@@ -10,6 +10,7 @@ import {
   type EndReason,
 } from "@/services/chat/chat-sessions";
 import type { Invite } from "@/services/chat/share-link";
+import type { NameMemory } from "@/services/profile/name-memory";
 import { timeLeft } from "@/utils/time-left";
 import { Conversation } from "./conversation";
 import { JoinStep } from "./join-step";
@@ -47,19 +48,22 @@ type ChatPageProps = {
   invite: Invite | null;
   sessions: Sessions;
   clock: Clock;
-  joinChat: { join(invite: Invite): Promise<unknown> };
+  joinChat: { join(invite: Invite, name: string): Promise<unknown> };
+  nameMemory: Pick<NameMemory, "load" | "remember" | "forget">;
   endChat: { run(chatId: string): Promise<void> };
   onSend: (text: string) => void;
   onHome: () => void;
 };
 
 /** One chat, for host and guest: join it, wait for the guest, or talk. */
-function ChatPage({ chatId, invite, sessions, joinChat, ...rest }: ChatPageProps) {
+function ChatPage({ chatId, invite, sessions, joinChat, nameMemory, ...rest }: ChatPageProps) {
   const session = useChatSession(sessions, chatId);
   if (session) return <OpenChat session={session} sessions={sessions} {...rest} />;
   const endReason = sessions.endReason(chatId);
   if (endReason) return <Ended {...ENDED[endReason]} />;
-  if (invite?.chatId === chatId) return <JoinStep invite={invite} joinChat={joinChat} />;
+  if (invite?.chatId === chatId) {
+    return <JoinStep invite={invite} joinChat={joinChat} nameMemory={nameMemory} />;
+  }
   return <Ended {...NOT_HERE} />;
 }
 

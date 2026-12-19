@@ -23,6 +23,7 @@ const homeRoute = createRoute({
       clock={services.clock}
       openChat={openChat}
       endChat={services.endChat}
+      nameMemory={services.nameMemory}
     />
   ),
 });
@@ -42,6 +43,7 @@ const chatRoute = createRoute({
         clock={services.clock}
         joinChat={services.joinChat}
         endChat={services.endChat}
+        nameMemory={services.nameMemory}
         onSend={send}
         onHome={openHome}
       />

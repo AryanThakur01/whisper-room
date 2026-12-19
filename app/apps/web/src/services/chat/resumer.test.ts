@@ -79,6 +79,21 @@ describe("Resumer", () => {
     expect(sessions.get("a")?.peerOnline).toBe(true);
   });
 
+  it("hands each reclaimed chat on, so a host's unsent profile can go out", async () => {
+    const relay = new FakeRelay();
+    const sessions = storeWith("a", "b");
+    const afterResume = vi.fn();
+    const resumer = new Resumer(relay, sessions, Date, afterResume);
+    resumer.start();
+    relay.resume.mockImplementation(async ({ chatId }) => {
+      if (chatId === "b") throw new Error("timeout");
+      return RESUMED;
+    });
+    relay.greet();
+    await resumer.loaded();
+    expect(afterResume.mock.calls).toEqual([["a"]]);
+  });
+
   it("ends a chat the relay no longer has", async () => {
     const { relay, sessions, resumer } = setUp("gone", "alive");
     relay.resume.mockImplementation(async ({ chatId }) => {

@@ -1,11 +1,11 @@
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { CopyField } from "@/components/blocks/copy-field";
 import { QrCode } from "@/components/blocks/qr-code";
+import { ShareButton } from "@/components/blocks/share-button";
 import { EndChatDialog } from "@/components/blocks/end-chat-dialog";
 import { StageLayout } from "@/components/blocks/stage-layout";
 import { Button } from "@/components/elements/button";
 import { Card, CardDescription, CardTitle } from "@/components/elements/card";
-import { Chip } from "@/components/elements/chip";
 import { Text } from "@/components/elements/text";
 import { WaitingDots } from "@/components/elements/waiting-dots";
 
@@ -26,21 +26,21 @@ function WaitingRoom({ link, timeLeft, onHome, onEnd }: WaitingRoomProps) {
         <div className="flex flex-col gap-1">
           <CardTitle>Your chat is ready</CardTitle>
           <CardDescription>
-            Send this link to one person, or let them scan the code. The chat locks once they join.
+            Send the link or let them scan the code. Only one person can join.
           </CardDescription>
         </div>
         <QrCode value={link} label="QR code of the share link" className="size-48 p-2 sm:size-56" />
         <CopyField label="Share link" value={link} />
-        <div className="flex items-center gap-3">
+        <ShareButton link={link} />
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <WaitingDots label={WAITING} />
           <Text variant="body-sm" tone="muted" aria-hidden="true">
-            {WAITING}
+            Waiting for them ·
+          </Text>
+          <Text variant="body-sm" tone="muted" numeric>
+            Ends in {timeLeft}
           </Text>
         </div>
-        <Chip size="sm" className="tabular-nums">
-          <Clock aria-hidden="true" />
-          Ends in {timeLeft}
-        </Chip>
       </Card>
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={onHome}>

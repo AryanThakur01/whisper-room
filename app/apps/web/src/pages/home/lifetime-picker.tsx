@@ -1,4 +1,3 @@
-import { Field } from "@/components/blocks/field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/blocks/segmented-control";
 
 type LifetimePickerProps = {
@@ -7,18 +6,21 @@ type LifetimePickerProps = {
   onChange: (hours: number) => void;
 };
 
-/** "Chat lasts": one pill per lifetime the relay offers. */
+/** One pill per lifetime the relay offers; the line under Start says what the choice means. */
 function LifetimePicker({ optionsHours, hours, onChange }: LifetimePickerProps) {
   return (
-    <Field label="Chat lasts" className="w-full max-w-sm">
-      <SegmentedControl value={String(hours)} onValueChange={(value) => onChange(Number(value))}>
-        {optionsHours.map((option) => (
-          <SegmentedControlItem key={option} value={String(option)}>
-            {option} h
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
-    </Field>
+    <SegmentedControl
+      aria-label="Chat lasts"
+      value={String(hours)}
+      onValueChange={(value) => onChange(Number(value))}
+      className="w-full"
+    >
+      {optionsHours.map((option) => (
+        <SegmentedControlItem key={option} value={String(option)}>
+          {option} h
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }
 

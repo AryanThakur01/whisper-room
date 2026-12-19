@@ -2,12 +2,10 @@ import { Clock, Lock } from "lucide-react";
 import { PageBackdrop } from "@/components/blocks/page-backdrop";
 import { Chip } from "@/components/elements/chip";
 import type { ChatSession } from "@/services/chat/chat-sessions";
+import { DisplayName } from "@/utils/display-name";
 import { ChatHeader } from "./chat-header";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
-
-// Until names arrive (slice 7), the other person is "Guest".
-const UNNAMED = "Guest";
 
 // PRD R34: a notice in the chat's last five minutes.
 const WARNING_MS = 5 * 60 * 1000;
@@ -27,11 +25,12 @@ function Conversation({ session, remaining, timeLeft, onSend, onHome, onEnd }: C
     <div className="mx-auto flex h-svh w-full max-w-2xl flex-col gap-4 px-4 py-4">
       <PageBackdrop />
       <ChatHeader
-        peerName={session.peer?.name ?? UNNAMED}
+        peerName={DisplayName.show(session.peer?.name)}
         peerOnline={session.peerOnline ?? false}
         timeLeft={timeLeft}
         onHome={onHome}
         onEnd={onEnd}
+        safetyCode={() => session.channel.safetyCode()}
       />
       <main className="flex flex-1 flex-col items-center gap-4 overflow-y-auto py-2">
         <Chip tone="mint" size="sm" className="h-auto whitespace-normal py-1.5 text-center">

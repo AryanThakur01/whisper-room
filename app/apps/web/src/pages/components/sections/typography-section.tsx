@@ -7,7 +7,7 @@ const SAMPLES: [TextVariant, string][] = [
   ["headline", "Your chat is ready"],
   ["heading", "New Whisper Room"],
   ["title", "Whisper Room"],
-  ["body-lg", "End to end encrypted. No account. Nothing stored."],
+  ["body-lg", "End to end encrypted. No account. Kept only on your device."],
   ["body", "The chat ends for both of you when time runs out."],
   ["body-sm", "Up to 24 hours."],
   ["label-lg", "Start a chat"],

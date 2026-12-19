@@ -44,6 +44,11 @@ class ChatChannel {
     return { hostKeys: this.hostKeys?.export() ?? null, ratchet: this.ratchet?.export() ?? null };
   }
 
+  /** The 12 groups both people compare; null until both identity keys are known (host before the guest's first message). */
+  safetyCode(): readonly string[] | null {
+    return this.ratchet?.safetyCode().groups ?? null;
+  }
+
   send(payload: ChatPayload): EnvelopeJson {
     if (!this.ratchet) throw new Error("The host can't send before the guest's first message");
     const message = this.ratchet.encrypt(Payload.encode(payload));

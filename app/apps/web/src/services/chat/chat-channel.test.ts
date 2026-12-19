@@ -93,3 +93,17 @@ describe("ChatChannel export and restore", () => {
     expect(restored.receive(host.send(text("welcome back")))).toEqual(text("welcome back"));
   });
 });
+
+describe("ChatChannel.safetyCode", () => {
+  it("gives host and guest the same 12 groups, once both keys are known", () => {
+    const hostKeys = HostKeys.generate();
+    const bundle = PreKeyBundle.fromJSON(hostKeys.toBundle().toJSON());
+    const handshake = X3dhInitiator.start(bundle, hostKeys.fingerprint);
+    const guest = ChatChannel.forGuest(DoubleRatchet.initiator(handshake));
+    const host = ChatChannel.forHost(hostKeys);
+    expect(host.safetyCode()).toBeNull();
+    host.receive({ ...guest.send(PROFILE), x3dh: handshake.header.toJSON() });
+    expect(guest.safetyCode()).toHaveLength(12);
+    expect(host.safetyCode()).toEqual(guest.safetyCode());
+  });
+});

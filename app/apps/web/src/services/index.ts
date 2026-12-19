@@ -4,10 +4,12 @@ import { Inbox } from "@/services/chat/inbox";
 import { JoinChat } from "@/services/chat/join-chat";
 import { EndChat } from "@/services/chat/end-chat";
 import { Outbox } from "@/services/chat/outbox";
+import { ProfileReply } from "@/services/chat/profile-reply";
 import { PeerDepartures } from "@/services/chat/peer-departures";
 import { PresenceWatch } from "@/services/chat/presence-watch";
 import { Resumer } from "@/services/chat/resumer";
 import { StartChat } from "@/services/chat/start-chat";
+import { NameMemory } from "@/services/profile/name-memory";
 import { RelayClient } from "@/services/relay/relay-client";
 import { ChatPersistence, type StoredChat } from "@/services/storage/chat-persistence";
 import { ChatVault } from "@/services/storage/chat-vault";
@@ -22,11 +24,13 @@ const clock = new ServerClock();
 
 // App-wide listeners, so nothing arrives while no screen is listening.
 relay.onHello(({ serverTime }) => clock.sync(serverTime));
-new Inbox(relay, sessions).start();
+const profileReply = new ProfileReply(relay, sessions);
+const replyWithProfile = (chatId: string) => void profileReply.send(chatId);
+new Inbox(relay, sessions, replyWithProfile).start();
 new Expiries(relay, sessions).start();
 new PresenceWatch(relay, sessions).start();
 new PeerDepartures(relay, sessions).start();
-const resumer = new Resumer(relay, sessions, clock);
+const resumer = new Resumer(relay, sessions, clock, replyWithProfile);
 resumer.start();
 
 /** Loads this browser's saved chats, then saves every change; without IndexedDB, chats stay in memory. */
@@ -44,6 +48,13 @@ async function restoreChats(): Promise<void> {
   void resumer.loaded();
 }
 
+// localStorage itself can throw (blocked site data), so it is reached only inside NameMemory's guards.
+const nameStorage = {
+  getItem: (key: string) => localStorage.getItem(key),
+  setItem: (key: string, value: string) => localStorage.setItem(key, value),
+  removeItem: (key: string) => localStorage.removeItem(key),
+};
+
 /** The app's long-lived objects, created once and handed to the pages that need them. */
 const services = {
   sessions,
@@ -54,6 +65,7 @@ const services = {
   joinChat: new JoinChat(relay, sessions, clock),
   outbox: new Outbox(relay, sessions, () => clock.now()),
   endChat: new EndChat(relay, sessions),
+  nameMemory: new NameMemory(nameStorage),
 };
 
 export { services };

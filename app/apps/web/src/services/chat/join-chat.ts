@@ -12,10 +12,8 @@ import { ChatChannel } from "./chat-channel";
 import type { ChatSessions } from "./chat-sessions";
 import { ParticipantToken } from "./participant-token";
 import { Payload } from "./payload";
+import { DisplayName } from "@/utils/display-name";
 import type { Invite } from "./share-link";
-
-// Names arrive in slice 6; an empty name shows as "Guest".
-const NO_NAME_YET = "";
 
 interface GuestRelay {
   getBundle(request: GetBundleRequest): Promise<GetBundleResult>;
@@ -37,14 +35,15 @@ class JoinChat {
     private readonly clock: { now(): number } = Date,
   ) {}
 
-  async join(invite: Invite): Promise<GuestChat> {
+  async join(invite: Invite, name = ""): Promise<GuestChat> {
     const { bundle } = await this.relay.getBundle({ chatId: invite.chatId });
     const hostBundle = PreKeyBundle.fromJSON(bundle);
     // Throws KeyMismatchError before any key agreement if the keys aren't the link's host.
     const handshake = X3dhInitiator.start(hostBundle, invite.fingerprint);
     const ratchet = DoubleRatchet.initiator(handshake);
 
-    const profile = Payload.encode({ t: "profile", name: NO_NAME_YET });
+    const myName = DisplayName.clean(name);
+    const profile = Payload.encode({ t: "profile", name: myName });
     const envelope = new Envelope(ratchet.encrypt(profile), handshake.header).toJSON();
     const token = ParticipantToken.generate();
     const { chatId } = invite;
@@ -52,7 +51,7 @@ class JoinChat {
     const channel = ChatChannel.forGuest(ratchet);
     const session = { role: "guest" as const, chatId, token, expiresAt, channel };
     const startedAt = this.clock.now();
-    this.sessions.save({ ...session, peer: null, messages: [], startedAt, peerOnline });
+    this.sessions.save({ ...session, peer: null, messages: [], startedAt, peerOnline, myName });
     return { chatId, expiresAt, peerOnline };
   }
 }

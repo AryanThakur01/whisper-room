@@ -68,6 +68,18 @@ describe("JoinChat", () => {
     expect(await joinChat.join(invite)).toMatchObject({ peerOnline: true });
   });
 
+  it("sends the typed name, cleaned, in that first message, and keeps it", async () => {
+    const { relay, invite, joinChat, sessions } = setUp();
+    await joinChat.join(invite, "  Bob\n ");
+    const envelope = Envelope.fromJSON(relay.joins[0]!.envelope);
+    const aliceSession = DoubleRatchet.responder(X3dhResponder.accept(relay.alice, envelope.x3dh!));
+    expect(Payload.decode(aliceSession.decrypt(envelope.message))).toEqual({
+      t: "profile",
+      name: "Bob",
+    });
+    expect(sessions.get(CHAT_ID)?.myName).toBe("Bob");
+  });
+
   it("sends a first message only Alice can read: an empty profile", async () => {
     const { relay, invite, joinChat } = setUp();
     await joinChat.join(invite);

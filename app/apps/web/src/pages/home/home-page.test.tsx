@@ -5,6 +5,7 @@ import type { ChatChannel } from "@/services/chat/chat-channel";
 import { ChatSessions } from "@/services/chat/chat-sessions";
 import type { RelayConfig } from "@whisper-room/protocol";
 import type { HostedChat } from "@/services/chat/start-chat";
+import { NameMemory } from "@/services/profile/name-memory";
 import { HomePage } from "@/pages/home/home-page";
 
 const LINK = "https://whisperroom.app/chat/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
@@ -33,14 +34,15 @@ const CONFIG: RelayConfig = {
 };
 
 function renderHome(
-  run: (lifetimeHours: number) => Promise<HostedChat>,
+  run: (lifetimeHours: number, name: string) => Promise<HostedChat>,
   sessions = storeWith(),
   openChat = vi.fn(),
   loadConfig: () => Promise<RelayConfig> = async () => CONFIG,
   endChat = { run: vi.fn(async (_chatId: string) => {}) },
 ) {
   const relayConfig = { load: loadConfig };
-  const props = { startChat: { run }, sessions, clock, openChat, relayConfig, endChat };
+  const nameMemory = new NameMemory(localStorage);
+  const props = { startChat: { run }, sessions, clock, openChat, relayConfig, endChat, nameMemory };
   render(<HomePage {...props} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
@@ -71,6 +73,14 @@ describe("HomePage", () => {
     expect(screen.getByRole("button", { name: "Start a chat" })).toBeEnabled();
   });
 
+  it("starts the chat with the name typed", async () => {
+    const run = vi.fn(async () => CHAT);
+    const button = renderHome(run);
+    await userEvent.type(screen.getByRole("textbox", { name: "Your name" }), "Alice");
+    await userEvent.click(button);
+    expect(run).toHaveBeenCalledWith(12, "Alice");
+  });
+
   it("offers the relay's lifetimes with its default chosen", async () => {
     renderHome(vi.fn());
     expect(await screen.findByRole("radio", { name: "12 h" })).toBeChecked();
@@ -89,7 +99,7 @@ describe("HomePage", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "6 h" }));
     expect(screen.getByText("Lasts 6 hours · ends for both of you")).toBeInTheDocument();
     await userEvent.click(button);
-    expect(run).toHaveBeenCalledWith(6);
+    expect(run).toHaveBeenCalledWith(6, "");
   });
 
   it("still starts a 24 hour chat when the options can't be loaded", async () => {
@@ -98,7 +108,7 @@ describe("HomePage", () => {
     const button = renderHome(run, storeWith(), vi.fn(), offline);
     expect(await screen.findByRole("radio", { name: "24 h" })).toBeChecked();
     await userEvent.click(button);
-    expect(run).toHaveBeenCalledWith(24);
+    expect(run).toHaveBeenCalledWith(24, "");
   });
 });
 
@@ -131,6 +141,11 @@ describe("HomePage chat lists", () => {
     expect(row).toHaveTextContent("Offline");
     expect(row).toHaveTextContent("Ends in 2 h 0 m");
     expect(row).not.toHaveTextContent("Waiting");
+  });
+
+  it("names a joined chat by the other person's name", () => {
+    renderHome(vi.fn(), storeWith({ chatId: "c1", role: "guest", peer: "Alice" }));
+    expect(within(list("Joined")).getByRole("listitem")).toHaveTextContent("Alice");
   });
 
   it("opens a chat from its row", async () => {

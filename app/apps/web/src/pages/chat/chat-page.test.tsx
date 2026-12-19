@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ChatChannel } from "@/services/chat/chat-channel";
 import type { Invite } from "@/services/chat/share-link";
 import { ChatSessions, type ChatSession } from "@/services/chat/chat-sessions";
+import { NameMemory } from "@/services/profile/name-memory";
 import { ChatPage } from "./chat-page";
 
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
@@ -34,7 +35,8 @@ function renderChat(sessions: ChatSessions, onSend = vi.fn(), now = NOW, options
   const onHome = vi.fn();
   const endChat = { run: options.end ?? vi.fn(async () => {}) };
   const joinChat = { join: options.join ?? vi.fn(() => new Promise(() => {})) };
-  const props = { chatId: CHAT_ID, sessions, clock, onSend, onHome, joinChat, endChat };
+  const nameMemory = new NameMemory(localStorage);
+  const props = { chatId: CHAT_ID, sessions, clock, onSend, onHome, joinChat, endChat, nameMemory };
   render(<ChatPage {...props} invite={options.invite ?? null} />);
   return { onSend, onHome, joinChat, endChat };
 }
@@ -45,6 +47,14 @@ describe("ChatPage", () => {
     expect(screen.getByRole("heading", { name: "Guest" })).toBeInTheDocument();
     const notice = "Chat secured. Only the two of you can read these.";
     expect(screen.getByText(notice)).toBeInTheDocument();
+  });
+
+  it("shows the other person's name, and Guest when they left it blank", () => {
+    const sessions = storeWith({ peer: { name: "Alice" } });
+    renderChat(sessions);
+    expect(screen.getByRole("heading", { name: "Alice" })).toBeInTheDocument();
+    act(() => sessions.setPeer(CHAT_ID, { name: "" }));
+    expect(screen.getByRole("heading", { name: "Guest" })).toBeInTheDocument();
   });
 
   it("calls the other person Guest until their name is known", () => {
@@ -94,7 +104,7 @@ describe("ChatPage", () => {
 
   it("shows how long the chat has left", () => {
     renderChat(storeWith());
-    expect(screen.getByText("Ends in 5 h 12 m")).toBeInTheDocument();
+    expect(screen.getByText("5 h 12 m left")).toBeInTheDocument();
     expect(screen.queryByText(/ends in 5 minutes/)).not.toBeInTheDocument();
   });
 
@@ -129,6 +139,14 @@ describe("ChatPage", () => {
     expect(screen.getByText("Offline")).toBeInTheDocument();
     act(() => sessions.setPeerOnline(CHAT_ID, true));
     expect(screen.getByText("Online")).toBeInTheDocument();
+  });
+
+  it("opens Verify with the chat's safety code", async () => {
+    const code = Array.from({ length: 12 }, (_, i) => String(20000 + i));
+    const channel = { safetyCode: () => code } as unknown as ChatChannel;
+    renderChat(storeWith({ peer: { name: "Alice" }, channel }));
+    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+    expect(screen.getByRole("list", { name: "Safety code" })).toHaveTextContent("20000");
   });
 
   it("takes the person back to all chats", async () => {

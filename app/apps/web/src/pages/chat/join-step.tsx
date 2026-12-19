@@ -2,7 +2,10 @@ import { useState } from "react";
 import { DeadEnd } from "@/components/blocks/dead-end";
 import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
+import { NameField } from "@/components/blocks/name-field";
 import { StageLayout } from "@/components/blocks/stage-layout";
+import { useNameChoice } from "@/hooks/use-name-choice";
+import type { NameMemory } from "@/services/profile/name-memory";
 import { JoinFailure } from "@/services/chat/join-failure";
 import type { Invite } from "@/services/chat/share-link";
 import { JoinAction } from "./join-action";
@@ -29,17 +32,19 @@ type JoinState = "idle" | "joining" | "unavailable" | keyof typeof DEAD_ENDS;
 
 type JoinStepProps = {
   invite: Invite;
-  joinChat: { join(invite: Invite): Promise<unknown> };
+  joinChat: { join(invite: Invite, name: string): Promise<unknown> };
+  nameMemory: Pick<NameMemory, "load" | "remember" | "forget">;
 };
 
 /** What a guest sees on a chat page they don't hold yet; once joined, the page shows the chat. */
-function JoinStep({ invite, joinChat }: JoinStepProps) {
+function JoinStep({ invite, joinChat, nameMemory }: JoinStepProps) {
   const [state, setState] = useState<JoinState>("idle");
+  const choice = useNameChoice(nameMemory);
 
   const join = async () => {
     setState("joining");
     try {
-      await joinChat.join(invite);
+      await joinChat.join(invite, choice.name);
     } catch (error) {
       setState(JoinFailure.of(error));
     }
@@ -66,7 +71,14 @@ function JoinStep({ invite, joinChat }: JoinStepProps) {
       {state === "joining" ? (
         <JoiningCard />
       ) : (
-        <JoinAction failed={state === "unavailable"} onJoin={join} />
+        <JoinAction failed={state === "unavailable"} onJoin={join}>
+          <NameField
+            name={choice.name}
+            remember={choice.remember}
+            onNameChange={choice.changeName}
+            onRememberChange={choice.changeRemember}
+          />
+        </JoinAction>
       )}
       <PrivacyBadges />
     </StageLayout>

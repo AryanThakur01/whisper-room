@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import type { RelayConfig } from "@whisper-room/protocol";
 import { Hero, Highlight } from "@/components/blocks/hero";
+import { NameField } from "@/components/blocks/name-field";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
 import { StageLayout } from "@/components/blocks/stage-layout";
 import { useChatList } from "@/hooks/use-chat-list";
+import { useNameChoice } from "@/hooks/use-name-choice";
 import type { Clock } from "@/hooks/use-countdown";
 import type { ChatSessions } from "@/services/chat/chat-sessions";
 import type { StartChat } from "@/services/chat/start-chat";
+import type { NameMemory } from "@/services/profile/name-memory";
 import { ChatList } from "./chat-list";
 import { StartAction } from "./start-action";
 
@@ -26,10 +29,13 @@ type HomePageProps = {
   clock: Clock;
   openChat: (chatId: string) => void;
   endChat: { run(chatId: string): Promise<void> };
+  nameMemory: Pick<NameMemory, "load" | "remember" | "forget">;
 };
 
 /** Main page: start a chat, and every chat this browser holds. */
-function HomePage({ startChat, relayConfig, sessions, clock, openChat, endChat }: HomePageProps) {
+function HomePage(props: HomePageProps) {
+  const { startChat, relayConfig, sessions, clock, openChat, endChat, nameMemory } = props;
+  const choice = useNameChoice(nameMemory);
   const [state, setState] = useState<StartState>("idle");
   const [lifetimes, setLifetimes] = useState<RelayConfig | null>(null);
   const [lifetimeHours, setLifetimeHours] = useState<number | null>(null);
@@ -45,7 +51,7 @@ function HomePage({ startChat, relayConfig, sessions, clock, openChat, endChat }
   const start = async () => {
     setState("starting");
     try {
-      const { chatId } = await startChat.run(chosenHours);
+      const { chatId } = await startChat.run(chosenHours, choice.name);
       openChat(chatId);
     } catch {
       setState("failed");
@@ -71,7 +77,14 @@ function HomePage({ startChat, relayConfig, sessions, clock, openChat, endChat }
         lifetimeHours={chosenHours}
         onLifetimeChange={setLifetimeHours}
         onStart={start}
-      />
+      >
+        <NameField
+          name={choice.name}
+          remember={choice.remember}
+          onNameChange={choice.changeName}
+          onRememberChange={choice.changeRemember}
+        />
+      </StartAction>
       <ChatList
         title="Started by you"
         chats={chats.filter((c) => c.role === "host")}

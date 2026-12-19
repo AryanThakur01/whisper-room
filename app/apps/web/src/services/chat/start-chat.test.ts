@@ -61,6 +61,7 @@ describe("StartChat", () => {
     expect(session?.expiresAt).toBe(CREATED.expiresAt);
     expect(session?.link).toBe(chat.link);
     expect(session?.startedAt).toBe(STARTED_AT);
+    expect(session?.myName).toBe("");
   });
 
   it("keeps the private keys that match the bundle it sent", async () => {
@@ -68,5 +69,12 @@ describe("StartChat", () => {
     const guest = new GuestMessages(request.bundle, fingerprint);
     const session = sessions.get(CREATED.chatId);
     expect(session?.channel.receive(guest.next(PROFILE))).toEqual(PROFILE);
+  });
+
+  it("keeps the host's name, cleaned, to send once the guest arrives", async () => {
+    const relay = new RecordingRelay();
+    const sessions = new ChatSessions();
+    await new StartChat(relay, ORIGIN, sessions).run(24, "  Alice  ");
+    expect(sessions.get(CREATED.chatId)?.myName).toBe("Alice");
   });
 });

@@ -11,11 +11,9 @@ import {
   type ChatSession,
   type ChatSessions,
 } from "@/services/chat/chat-sessions";
+import { DisplayName } from "@/utils/display-name";
 import { startedLabel } from "@/utils/started-label";
 import { timeLeft } from "@/utils/time-left";
-
-// Until names arrive (slice 7), the other person is "Guest".
-const UNNAMED = "Guest";
 
 const STATUS = {
   waiting: { label: "Waiting", tone: "peach" },
@@ -35,7 +33,7 @@ type ChatRowProps = {
 function ChatRow({ session, sessions, clock, onOpen, onEnd }: ChatRowProps) {
   const remaining = useChatTimeLeft(sessions, session.chatId, session.expiresAt, clock);
   const waiting = isWaitingForGuest(session);
-  const name = session.peer?.name || UNNAMED;
+  const name = DisplayName.show(session.peer?.name);
   const title = waiting ? startedLabel(session.startedAt, clock.now()) : name;
   const status = waiting ? "waiting" : session.peerOnline ? "online" : "offline";
   return (

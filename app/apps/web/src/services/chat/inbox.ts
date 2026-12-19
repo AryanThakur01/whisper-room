@@ -3,8 +3,7 @@ import type { ChatChannel } from "./chat-channel";
 import type { ChatSessions } from "./chat-sessions";
 import type { ChatPayload } from "./payload";
 
-// Names arrive in slice 6; until then everyone is "Guest" (technical design section 7).
-const UNNAMED = "Guest";
+import { DisplayName } from "@/utils/display-name";
 
 interface DeliverySource {
   onDeliver(listener: (delivery: Delivery) => void): () => void;
@@ -15,6 +14,8 @@ class Inbox {
   constructor(
     private readonly relay: DeliverySource,
     private readonly sessions: ChatSessions,
+    // Called when the other person's profile arrives, so the host can send its own back.
+    private readonly onPeerProfile: (chatId: string) => void = () => {},
   ) {}
 
   /** Starts listening for every chat this tab holds; returns a function that stops it. */
@@ -27,7 +28,9 @@ class Inbox {
     if (!session) return;
     const payload = Inbox.open(session.channel, envelope);
     if (payload?.t === "profile") {
-      this.sessions.setPeer(chatId, { name: payload.name || UNNAMED });
+      // Cleaned again here: the other person's app may not be this one.
+      this.sessions.setPeer(chatId, { name: DisplayName.clean(payload.name) });
+      this.onPeerProfile(chatId);
     }
     if (payload?.t === "text") {
       const { id, body, ts } = payload;

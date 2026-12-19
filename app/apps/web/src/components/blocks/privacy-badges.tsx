@@ -1,4 +1,4 @@
-import { EyeOff, Timer, UserRoundX } from "lucide-react";
+import { Smartphone, Timer, UserRoundX } from "lucide-react";
 import { Text } from "@/components/elements/text";
 import { cn } from "@/utils/cn";
 
@@ -6,7 +6,7 @@ const TILE = "grid size-14 place-items-center rounded-tile text-accent shadow-ra
 
 const FACTS = [
   { tile: "bg-tint-lavender", Icon: UserRoundX, label: "No account" },
-  { tile: "bg-tint-mint", Icon: EyeOff, label: "Nothing stored" },
+  { tile: "bg-tint-mint", Icon: Smartphone, label: "Stays on device" },
   { tile: "bg-tint-peach", Icon: Timer, label: "Ends on time" },
 ] as const;
 

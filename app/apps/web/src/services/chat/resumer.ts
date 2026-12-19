@@ -19,6 +19,8 @@ class Resumer {
     private readonly relay: SeatRelay,
     private readonly sessions: ChatSessions,
     private readonly clock: { now(): number } = Date,
+    // Called for each chat whose seat was reclaimed, to finish anything left unsent.
+    private readonly afterResume: (chatId: string) => void = () => {},
   ) {}
 
   /** Listens for every (re)connection; returns a function that stops it. */
@@ -43,6 +45,7 @@ class Resumer {
     try {
       const { peerOnline } = await this.relay.resume({ chatId, token });
       this.sessions.setPeerOnline(chatId, peerOnline);
+      this.afterResume(chatId);
     } catch (error) {
       if (error instanceof RelayRequestError && SEAT_GONE.has(error.code)) {
         this.sessions.endMissing(chatId, this.clock.now());

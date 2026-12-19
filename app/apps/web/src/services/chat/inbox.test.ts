@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DoubleRatchet,
   HostKeys,
@@ -38,15 +38,30 @@ function hostTab() {
   const session = { role: "host" as const, chatId: CHAT_ID, token: "t", expiresAt: 1, channel };
   sessions.save({ ...session, peer: null, messages: [] });
   const relay = new FakeDeliveries();
-  const stop = new Inbox(relay, sessions).start();
-  return { relay, sessions, stop, guest: GuestMessages.for(hostKeys) };
+  const onPeerProfile = vi.fn();
+  const stop = new Inbox(relay, sessions, onPeerProfile).start();
+  return { relay, sessions, stop, onPeerProfile, guest: GuestMessages.for(hostKeys) };
 }
 
 describe("Inbox", () => {
-  it("records the guest once their profile decrypts, named Guest until names exist", () => {
+  it("records the guest once their profile decrypts; a blank name stays blank", () => {
     const { relay, sessions, guest } = hostTab();
     relay.push(guest.next(PROFILE));
-    expect(sessions.get(CHAT_ID)?.peer).toEqual({ name: "Guest" });
+    expect(sessions.get(CHAT_ID)?.peer).toEqual({ name: "" });
+  });
+
+  it("cleans the name the other person sent before keeping it", () => {
+    const { relay, sessions, guest } = hostTab();
+    relay.push(guest.next({ t: "profile", name: "Mallory\u202E\n" + "x".repeat(50) }));
+    const name = sessions.get(CHAT_ID)?.peer?.name ?? "";
+    expect(name.startsWith("Mallory x")).toBe(true);
+    expect(name).toHaveLength(32);
+  });
+
+  it("asks for the host's own profile to go back once the guest's arrives", () => {
+    const { relay, onPeerProfile, guest } = hostTab();
+    relay.push(guest.next(PROFILE));
+    expect(onPeerProfile).toHaveBeenCalledWith(CHAT_ID);
   });
 
   it("adds the other person's text as a received message", () => {
