@@ -32,6 +32,7 @@ Setup and the protocol were built layer by layer. Everything after that is built
 | 7 | Names, verification, sharing | Done | Added when built |
 | 8 | Errors and hardening | Done | Added when built |
 | 9 | Design | Done | Added when built |
+| Redesign | App shell, sidebar, landing, light and dark | Done | Added when built |
 | 10 | Ship | Next | Added when built |
 
 ## Working in the monorepo

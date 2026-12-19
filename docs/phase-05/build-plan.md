@@ -176,6 +176,23 @@ The clay and neumorphism themes, the components and the responsive layout alread
 | 9.4 | Keyboard: reading-order Tab on the main page, Verify and End chat open with Enter, keep focus inside, close on Escape and return focus; the share-link field gets a visible focus ring |
 | 9.5 | Reduced motion: smooth scrolling and press or hover transitions follow the system setting, as the floating shapes and waiting dots already did |
 
+## UI redesign (after slice 9)
+
+**Demo:** on desktop, your chats, the open chat and its details sit side by side under a real navbar; on a phone, one screen at a time with ⋮ menus. The main page explains the Signal Protocol and links to the code. Light and dark, compact and professional clay. Mockup: the "Whisper Room redesign" design canvas.
+
+| Piece | Work |
+| :--- | :--- |
+| R.1 | New clay tokens, light and dark: warm base, one indigo accent, soft layered shadows; new `line`, `success`, `warning`, `danger-soft`; all pairs in the contrast test |
+| R.2 | Compact buttons (36 to 48 px), cards and inputs; a ⋮ dropdown menu (Radix, non-modal so a dialog opened from it leaves the page usable) |
+| R.3 | Navbar (home, How it works, Security, GitHub, light/dark, New chat; ⋮ on phones) and the app shell (chats, main, details) on the same two routes |
+| R.4 | Chat sidebar: search, All/Started/Joined, rows with last message, presence, a time-left bar and a ⋮ End chat |
+| R.5 | Conversation header with Verify and ⋮; restyled bubbles and composer; details panel (time ring, safety code, protection, End chat); dialogs return focus to whatever opened them |
+| R.6 | Waiting view: QR, link with Copy, Share, what happens next, Cancel |
+| R.7 | Landing on the main page: hero with the start form, how it works, the X3DH and Double Ratchet explainer, Verify, open source with the GitHub and portfolio links |
+| R.8 | Screen audit in clay light and dark at 390 and 1440 px; on a phone an open chat takes the whole screen |
+
+Neumorphism is parked: its theme still exists but the navbar only offers light and dark.
+
 ## Slice 10: Ship
 
 **Demo:** the public link works from two phones.

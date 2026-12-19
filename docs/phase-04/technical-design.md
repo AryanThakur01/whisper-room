@@ -76,7 +76,7 @@ Ed25519 to X25519 conversion: `crypto_sign_ed25519_pk_to_curve25519`, `crypto_si
 ## 4. Share link
 
 ```
-https://whisperroom.app/chat/<chatId>#<fingerprint>.<name>
+https://whisperroom.app/chats/<chatId>#<fingerprint>.<name>
 ```
 
 | Part | Content | Sent to server? |
@@ -268,10 +268,12 @@ Uses `expiresAt` minus a clock offset measured from the server time sent in `hel
 
 | Route | Screen |
 | :--- | :--- |
-| `/` | Main: start a chat; lists "Started by you" and "Joined" |
-| `/chat/:chatId` | Chat, for host and guest |
+| `/` | Landing: what it is, how it protects you (X3DH, Double Ratchet), a form to start a chat |
+| `/chats` | Your chats: the list, and "pick a chat" beside it on desktop (the list alone on a phone) |
+| `/chats/:chatId` | One chat, for host and guest; the share link opens it |
+| `/chat/:chatId` | Older share links; redirects to `/chats/:chatId` keeping the part after `#` |
 
-The chat page picks its view: the host's waiting view (link and QR code) until the guest is known; the conversation; the join step when this browser doesn't hold the chat and the link carries its fingerprint; otherwise a dead end (expired, or not on this device). Link full, Link expired and Key mismatch are states of the join step.
+The landing and the app are never mixed on one screen. New chat opens a dialog from any screen. The chat page picks its view: the host's invite (link and QR code) until the guest is known; the conversation; the join step when this browser doesn't hold the chat and the link carries its fingerprint; otherwise a short "ended" card with New chat and Back to chats. Link full, Link expired and Key mismatch are states of the join step. Ending a chat yourself returns to `/chats`.
 
 ## 11. Theming
 
