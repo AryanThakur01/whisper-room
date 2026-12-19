@@ -7,6 +7,7 @@
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "tsup",
     "start": "node --env-file-if-exists=.env dist/index.js",
+    "migrate": "node --env-file-if-exists=.env dist/migrate.js",
     "typecheck": "tsc",
     "test": "vitest run",
     "db:migrate:dev": "drizzle-kit generate",

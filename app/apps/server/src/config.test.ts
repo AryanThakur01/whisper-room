@@ -5,6 +5,7 @@ describe("ConfigReader", () => {
   it("uses local defaults when nothing is set", () => {
     expect(ConfigReader.read({})).toEqual({
       port: 8080,
+      host: undefined,
       databaseUrl: "postgres://whisper:whisper@localhost:5432/whisper_room",
       clientOrigin: "http://localhost:5173",
       lifetime: { optionsHours: [1, 6, 12, 24], defaultHours: 24, maxHours: 24 },
@@ -14,6 +15,7 @@ describe("ConfigReader", () => {
   it("reads every variable", () => {
     const env = {
       PORT: "9000",
+      HOST: "127.0.0.1",
       DATABASE_URL: "postgres://db",
       CLIENT_ORIGIN: "https://whisperroom.app",
       CHAT_LIFETIME_OPTIONS_HOURS: "2, 4",
@@ -22,6 +24,7 @@ describe("ConfigReader", () => {
     };
     expect(ConfigReader.read(env)).toEqual({
       port: 9000,
+      host: "127.0.0.1",
       databaseUrl: "postgres://db",
       clientOrigin: "https://whisperroom.app",
       lifetime: { optionsHours: [2, 4], defaultHours: 2, maxHours: 4 },

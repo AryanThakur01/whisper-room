@@ -19,7 +19,8 @@ export class Database {
   ) {}
 
   static connect(url: string): Database {
-    const client = postgres(url, { connection: SESSION_TIMEOUTS });
+    // Notices are informational ("already exists, skipping"); errors still throw as usual.
+    const client = postgres(url, { connection: SESSION_TIMEOUTS, onnotice: () => {} });
     const db = drizzle(client, { schema });
     return new Database(client, db);
   }

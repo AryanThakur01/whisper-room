@@ -18,6 +18,8 @@ export interface LifetimeSettings {
 
 export interface ServerConfig {
   port: number;
+  /** Network interface to listen on; every interface when unset. Production: 127.0.0.1, behind Caddy. */
+  host: string | undefined;
   databaseUrl: string;
   clientOrigin: string;
   lifetime: LifetimeSettings;
@@ -42,6 +44,7 @@ export class ConfigReader {
     ConfigReader.checkLifetime(lifetime);
     return {
       port: ConfigReader.wholeNumber(env, "PORT", DEFAULTS.port),
+      host: env.HOST || undefined,
       databaseUrl: env.DATABASE_URL || DEFAULTS.databaseUrl,
       clientOrigin: env.CLIENT_ORIGIN || DEFAULTS.clientOrigin,
       lifetime,
