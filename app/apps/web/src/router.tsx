@@ -1,17 +1,17 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
 import { ChatPage } from "@/pages/chat/chat-page";
 import { ComponentsPage } from "@/pages/components/components-page";
+import { HomePage } from "@/pages/home/home-page";
 import { services } from "@/services";
 import { ShareLink } from "@/services/chat/share-link";
-import { HomePage } from "@/pages/home/home-page";
-import { JoinPage } from "@/pages/join/join-page";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
-/** Moves to a chat's screen; Home and Join call it once both people are in. */
 const openChat = (chatId: string) =>
   void router.navigate({ to: "/chat/$chatId", params: { chatId } });
+const openHome = () => void router.navigate({ to: "/" });
 
+/** Main page: start a chat and see every chat this browser holds. */
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -20,23 +20,13 @@ const homeRoute = createRoute({
       startChat={services.startChat}
       relayConfig={services.relayConfig}
       sessions={services.sessions}
+      clock={services.clock}
       openChat={openChat}
     />
   ),
 });
 
-const joinRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/r/$chatId",
-  component: () => (
-    <JoinPage
-      invite={ShareLink.parse(window.location.href)}
-      joinChat={services.joinChat}
-      openChat={openChat}
-    />
-  ),
-});
-
+/** Chat page, for host and guest; a share link opens it with the host's fingerprint after #. */
 const chatRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/chat/$chatId",
@@ -44,7 +34,15 @@ const chatRoute = createRoute({
     const { chatId } = chatRoute.useParams();
     const send = (text: string) => void services.outbox.send(chatId, text);
     return (
-      <ChatPage chatId={chatId} sessions={services.sessions} clock={services.clock} onSend={send} />
+      <ChatPage
+        chatId={chatId}
+        invite={ShareLink.parse(window.location.href)}
+        sessions={services.sessions}
+        clock={services.clock}
+        joinChat={services.joinChat}
+        onSend={send}
+        onHome={openHome}
+      />
     );
   },
 });
@@ -57,7 +55,7 @@ const componentsRoute = createRoute({
 
 // The component gallery is a development tool and is left out of production builds.
 const devRoutes = import.meta.env.DEV ? [componentsRoute] : [];
-const routeTree = rootRoute.addChildren([homeRoute, joinRoute, chatRoute, ...devRoutes]);
+const routeTree = rootRoute.addChildren([homeRoute, chatRoute, ...devRoutes]);
 
 const router = createRouter({ routeTree });
 

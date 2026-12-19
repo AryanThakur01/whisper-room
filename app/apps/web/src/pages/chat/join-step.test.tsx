@@ -3,16 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { KeyMismatchError } from "@whisper-room/protocol";
 import type { Invite } from "@/services/chat/share-link";
-import { JoinPage } from "@/pages/join/join-page";
+import { JoinStep } from "./join-step";
 import { RelayRequestError } from "@/services/relay/relay-request-error";
 
 const INVITE: Invite = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
 const pending = () => new Promise<never>(() => {});
 
-type Join = (invite: Invite) => Promise<{ chatId: string }>;
+type Join = (invite: Invite) => Promise<unknown>;
 
-function renderJoin(invite: Invite | null, join: Join = vi.fn(pending), openChat = vi.fn()) {
-  render(<JoinPage invite={invite} joinChat={{ join }} openChat={openChat} />);
+function renderJoin(invite: Invite, join: Join = vi.fn(pending)) {
+  render(<JoinStep invite={invite} joinChat={{ join }} />);
   return { join };
 }
 
@@ -20,7 +20,7 @@ async function clickJoin() {
   await userEvent.click(screen.getByRole("button", { name: /Join chat/ }));
 }
 
-describe("JoinPage", () => {
+describe("JoinStep", () => {
   it("invites the person to join", () => {
     renderJoin(INVITE);
     const title = "You're invited to a private chat";
@@ -33,24 +33,6 @@ describe("JoinPage", () => {
     await clickJoin();
     expect(join).toHaveBeenCalledWith(INVITE);
     expect(screen.getByRole("heading", { name: "Joining room…" })).toBeInTheDocument();
-  });
-
-  it("opens the chat once the guest holds the seat", async () => {
-    const openChat = vi.fn();
-    renderJoin(
-      INVITE,
-      vi.fn(async () => ({ chatId: INVITE.chatId })),
-      openChat,
-    );
-    await clickJoin();
-    await vi.waitFor(() => expect(openChat).toHaveBeenCalledWith(INVITE.chatId));
-  });
-
-  it("explains a broken link and offers to start a new chat", () => {
-    renderJoin(null);
-    const title = "This link isn't complete";
-    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
 
   it.each([

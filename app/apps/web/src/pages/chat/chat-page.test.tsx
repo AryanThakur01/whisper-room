@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatChannel } from "@/services/chat/chat-channel";
+import type { Invite } from "@/services/chat/share-link";
 import { ChatSessions, type ChatSession } from "@/services/chat/chat-sessions";
 import { ChatPage } from "./chat-page";
 
@@ -19,10 +20,18 @@ const NOW = 1_765_800_000_000;
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
-function renderChat(sessions: ChatSessions, onSend = vi.fn(), now = NOW) {
+const LINK = `http://localhost:5173/chat/${CHAT_ID}#Xf3a9Lq0VbM2rT8wYc1eHg`;
+const INVITE: Invite = { chatId: CHAT_ID, fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
+
+type Options = { invite?: Invite | null; join?: (invite: Invite) => Promise<unknown> };
+
+function renderChat(sessions: ChatSessions, onSend = vi.fn(), now = NOW, options: Options = {}) {
   const clock = { now: () => now };
-  render(<ChatPage chatId={CHAT_ID} sessions={sessions} clock={clock} onSend={onSend} />);
-  return { onSend };
+  const onHome = vi.fn();
+  const joinChat = { join: options.join ?? vi.fn(() => new Promise(() => {})) };
+  const props = { chatId: CHAT_ID, sessions, clock, onSend, onHome, joinChat };
+  render(<ChatPage {...props} invite={options.invite ?? null} />);
+  return { onSend, onHome, joinChat };
 }
 
 describe("ChatPage", () => {
@@ -71,9 +80,9 @@ describe("ChatPage", () => {
     expect(onSend).toHaveBeenCalledWith("hi");
   });
 
-  it("explains when this tab doesn't hold the chat, and offers a new one", () => {
+  it("explains when this browser doesn't hold the chat and the link has no invite", () => {
     renderChat(new ChatSessions());
-    const title = "This chat isn't open here";
+    const title = "This chat isn't on this device";
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
@@ -107,5 +116,61 @@ describe("ChatPage", () => {
       screen.getByRole("heading", { level: 1, name: "This chat has expired" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
+  });
+
+  it("takes the person back to all chats", async () => {
+    const { onHome } = renderChat(storeWith({ peer: { name: "Guest" } }));
+    await userEvent.click(screen.getByRole("button", { name: "All chats" }));
+    expect(onHome).toHaveBeenCalled();
+  });
+});
+
+describe("ChatPage for the host before the guest joins", () => {
+  it("shows the link and its QR code while waiting", () => {
+    renderChat(storeWith({ link: LINK }));
+    expect(screen.getByRole("heading", { name: "Your chat is ready" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Share link" })).toHaveValue(LINK);
+    expect(screen.getByRole("img", { name: "QR code of the share link" })).toBeInTheDocument();
+    expect(screen.getByText("Ends in 5 h 12 m")).toBeInTheDocument();
+  });
+
+  it("switches to the conversation as soon as the guest is known", () => {
+    const sessions = storeWith({ link: LINK });
+    renderChat(sessions);
+    act(() => sessions.setPeer(CHAT_ID, { name: "Guest" }));
+    expect(screen.getByRole("heading", { name: "Guest" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /QR code/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("ChatPage for a guest opening the link", () => {
+  it("offers to join when this browser doesn't hold the chat yet", () => {
+    renderChat(new ChatSessions(), vi.fn(), NOW, { invite: INVITE });
+    const title = "You're invited to a private chat";
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+
+  it("shows the conversation once joining saves the chat", async () => {
+    const sessions = new ChatSessions();
+    const join = vi.fn(async () => {
+      const base = { chatId: CHAT_ID, role: "guest" as const, token: "t", peer: null };
+      const expiresAt = NOW + HOUR;
+      sessions.save({ ...base, expiresAt, messages: [], channel: {} as ChatChannel });
+    });
+    renderChat(sessions, vi.fn(), NOW, { invite: INVITE, join });
+    await userEvent.click(screen.getByRole("button", { name: /Join chat/ }));
+    expect(await screen.findByRole("textbox", { name: "Message" })).toBeInTheDocument();
+  });
+
+  it("goes straight to the chat when this browser already joined it", () => {
+    renderChat(storeWith({ role: "guest" }), vi.fn(), NOW, { invite: INVITE });
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeInTheDocument();
+  });
+
+  it("ignores an invite for a different chat", () => {
+    const invite = { ...INVITE, chatId: "Zz7Qz2mPaV0bM2rT8wYc1e" };
+    renderChat(new ChatSessions(), vi.fn(), NOW, { invite });
+    const title = "This chat isn't on this device";
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
   });
 });

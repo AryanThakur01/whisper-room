@@ -1,19 +1,15 @@
 import { useState } from "react";
+import { DeadEnd } from "@/components/blocks/dead-end";
+import { Hero, Highlight } from "@/components/blocks/hero";
+import { PrivacyBadges } from "@/components/blocks/privacy-badges";
 import { StageLayout } from "@/components/blocks/stage-layout";
 import { JoinFailure } from "@/services/chat/join-failure";
 import type { Invite } from "@/services/chat/share-link";
-import { Hero, Highlight } from "@/components/blocks/hero";
-import { PrivacyBadges } from "@/components/blocks/privacy-badges";
-import { DeadEnd } from "@/components/blocks/dead-end";
 import { JoinAction } from "./join-action";
 import { JoiningCard } from "./joining-card";
 
 // Wording from the Stitch designs (screens 10, 11 and 12).
 const DEAD_ENDS = {
-  incomplete: {
-    title: "This link isn't complete",
-    description: "Ask the person who sent it to copy the whole link, including the part after #.",
-  },
   expired: {
     title: "This link has expired",
     description: "The chat ended or its time ran out. Ask for a new link.",
@@ -31,39 +27,31 @@ const DEAD_ENDS = {
 
 type JoinState = "idle" | "joining" | "unavailable" | keyof typeof DEAD_ENDS;
 
-type JoinPageProps = {
-  invite: Invite | null;
-  joinChat: { join(invite: Invite): Promise<{ chatId: string }> };
-  openChat: (chatId: string) => void;
+type JoinStepProps = {
+  invite: Invite;
+  joinChat: { join(invite: Invite): Promise<unknown> };
 };
 
-/** Join: what a guest sees after opening a share link. */
-function JoinPage({ invite, joinChat, openChat }: JoinPageProps) {
-  const [state, setState] = useState<JoinState>(invite ? "idle" : "incomplete");
+/** What a guest sees on a chat page they don't hold yet; once joined, the page shows the chat. */
+function JoinStep({ invite, joinChat }: JoinStepProps) {
+  const [state, setState] = useState<JoinState>("idle");
 
-  const join = async (link: Invite) => {
+  const join = async () => {
     setState("joining");
     try {
-      const { chatId } = await joinChat.join(link);
-      openChat(chatId);
+      await joinChat.join(invite);
     } catch (error) {
       setState(JoinFailure.of(error));
     }
   };
 
-  if (!invite || state in DEAD_ENDS) {
-    const deadEnd = DEAD_ENDS[state as keyof typeof DEAD_ENDS] ?? DEAD_ENDS.incomplete;
+  if (state in DEAD_ENDS) {
     return (
       <StageLayout>
-        <DeadEnd {...deadEnd} />
+        <DeadEnd {...DEAD_ENDS[state as keyof typeof DEAD_ENDS]} />
       </StageLayout>
     );
   }
-
-  const renderStep = () => {
-    if (state === "joining") return <JoiningCard />;
-    return <JoinAction failed={state === "unavailable"} onJoin={() => join(invite)} />;
-  };
 
   return (
     <StageLayout>
@@ -75,10 +63,14 @@ function JoinPage({ invite, joinChat, openChat }: JoinPageProps) {
         }
         description="Messages are end to end encrypted and disappear when the chat ends."
       />
-      {renderStep()}
+      {state === "joining" ? (
+        <JoiningCard />
+      ) : (
+        <JoinAction failed={state === "unavailable"} onJoin={join} />
+      )}
       <PrivacyBadges />
     </StageLayout>
   );
 }
 
-export { JoinPage };
+export { JoinStep };

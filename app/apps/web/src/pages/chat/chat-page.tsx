@@ -1,80 +1,70 @@
-import { useEffect } from "react";
-import { Clock, Lock } from "lucide-react";
 import { DeadEnd } from "@/components/blocks/dead-end";
-import { PageBackdrop } from "@/components/blocks/page-backdrop";
 import { StageLayout } from "@/components/blocks/stage-layout";
-import { Chip } from "@/components/elements/chip";
 import { useChatSession } from "@/hooks/use-chat-session";
-import { useCountdown, type Clock as ServerTime } from "@/hooks/use-countdown";
-import type { ChatSessions } from "@/services/chat/chat-sessions";
+import { useChatTimeLeft } from "@/hooks/use-chat-time-left";
+import type { Clock } from "@/hooks/use-countdown";
+import {
+  isWaitingForGuest,
+  type ChatSession,
+  type ChatSessions,
+} from "@/services/chat/chat-sessions";
+import type { Invite } from "@/services/chat/share-link";
 import { timeLeft } from "@/utils/time-left";
-import { ChatHeader } from "./chat-header";
-import { Composer } from "./composer";
-import { MessageList } from "./message-list";
-
-// Until names arrive (slice 6), the other person is "Guest".
-const UNNAMED = "Guest";
-
-// PRD R34: a notice in the chat's last five minutes.
-const WARNING_MS = 5 * 60 * 1000;
+import { Conversation } from "./conversation";
+import { JoinStep } from "./join-step";
+import { WaitingRoom } from "./waiting-room";
 
 const EXPIRED = {
   title: "This chat has expired",
   description: "Its time ran out, so everything was erased.",
 };
 
-const NOT_OPEN = {
-  title: "This chat isn't open here",
-  description:
-    "Chats live only in the tab that opened them, so a refresh or a new tab can't reopen one.",
+const NOT_HERE = {
+  title: "This chat isn't on this device",
+  description: "Chats are kept only in the browser that started or joined them.",
 };
+
+type Sessions = Pick<ChatSessions, "get" | "subscribe" | "end" | "endReason">;
 
 type ChatPageProps = {
   chatId: string;
-  sessions: Pick<ChatSessions, "get" | "subscribe" | "end" | "endReason">;
-  clock: ServerTime;
+  invite: Invite | null;
+  sessions: Sessions;
+  clock: Clock;
+  joinChat: { join(invite: Invite): Promise<unknown> };
   onSend: (text: string) => void;
+  onHome: () => void;
 };
 
-/** Chat: the conversation between the two people, end to end encrypted. */
-function ChatPage({ chatId, sessions, clock, onSend }: ChatPageProps) {
+/** One chat, for host and guest: join it, wait for the guest, or talk. */
+function ChatPage({ chatId, invite, sessions, joinChat, ...rest }: ChatPageProps) {
   const session = useChatSession(sessions, chatId);
-  const remaining = useCountdown(session?.expiresAt ?? 0, clock);
-  const timeIsUp = !!session && remaining <= 0;
+  if (session) return <OpenChat session={session} sessions={sessions} {...rest} />;
+  if (sessions.endReason(chatId) === "expired") return <Ended {...EXPIRED} />;
+  if (invite?.chatId === chatId) return <JoinStep invite={invite} joinChat={joinChat} />;
+  return <Ended {...NOT_HERE} />;
+}
 
-  // At zero the tab ends the chat itself, without waiting up to a minute for the relay's job.
-  useEffect(() => {
-    if (timeIsUp) sessions.end(chatId, "expired");
-  }, [timeIsUp, sessions, chatId]);
+type OpenChatProps = Pick<ChatPageProps, "clock" | "onSend" | "onHome"> & {
+  session: ChatSession;
+  sessions: Sessions;
+};
 
-  if (!session || timeIsUp) {
-    const expired = timeIsUp || sessions.endReason(chatId) === "expired";
-    return (
-      <StageLayout>
-        <DeadEnd {...(expired ? EXPIRED : NOT_OPEN)} />
-      </StageLayout>
-    );
-  }
+/** A chat this browser holds: the waiting room until the guest is known, then the conversation. */
+function OpenChat({ session, sessions, clock, onSend, onHome }: OpenChatProps) {
+  const remaining = useChatTimeLeft(sessions, session.chatId, session.expiresAt, clock);
+  const left = timeLeft(remaining);
+  if (isWaitingForGuest(session) && session.link)
+    return <WaitingRoom link={session.link!} timeLeft={left} onHome={onHome} />;
+  const props = { session, remaining, timeLeft: left, onSend, onHome };
+  return <Conversation {...props} />;
+}
 
+function Ended(deadEnd: { title: string; description: string }) {
   return (
-    <div className="mx-auto flex h-svh w-full max-w-2xl flex-col gap-4 px-4 py-4">
-      <PageBackdrop />
-      <ChatHeader peerName={session.peer?.name ?? UNNAMED} timeLeft={timeLeft(remaining)} />
-      <main className="flex flex-1 flex-col items-center gap-4 overflow-y-auto py-2">
-        <Chip tone="mint" size="sm" className="h-auto whitespace-normal py-1.5 text-center">
-          <Lock aria-hidden="true" />
-          Chat secured. Only the two of you can read these.
-        </Chip>
-        {remaining <= WARNING_MS && (
-          <Chip tone="peach" size="sm" className="h-auto whitespace-normal py-1.5 text-center">
-            <Clock aria-hidden="true" />
-            This chat ends in 5 minutes. Messages will disappear.
-          </Chip>
-        )}
-        <MessageList messages={session.messages} />
-      </main>
-      <Composer onSend={onSend} />
-    </div>
+    <StageLayout>
+      <DeadEnd {...deadEnd} />
+    </StageLayout>
   );
 }
 

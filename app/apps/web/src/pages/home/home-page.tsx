@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
-import { StageLayout } from "@/components/blocks/stage-layout";
 import type { RelayConfig } from "@whisper-room/protocol";
-import type { ChatSessions } from "@/services/chat/chat-sessions";
-import type { HostedChat, StartChat } from "@/services/chat/start-chat";
 import { Hero, Highlight } from "@/components/blocks/hero";
 import { PrivacyBadges } from "@/components/blocks/privacy-badges";
-import { ShareTicket } from "./share-ticket";
+import { StageLayout } from "@/components/blocks/stage-layout";
+import { useChatList } from "@/hooks/use-chat-list";
+import type { Clock } from "@/hooks/use-countdown";
+import type { ChatSessions } from "@/services/chat/chat-sessions";
+import type { StartChat } from "@/services/chat/start-chat";
+import { ChatList } from "./chat-list";
 import { StartAction } from "./start-action";
 
-type HomeState =
-  | { step: "idle" }
-  | { step: "starting" }
-  | { step: "failed" }
-  | { step: "ready"; chat: HostedChat };
+type StartState = "idle" | "starting" | "failed";
 
 // The relay's standard settings, offered when its /api/config can't be reached; it still checks.
 const FALLBACK_CONFIG: RelayConfig = {
@@ -24,15 +22,17 @@ const FALLBACK_CONFIG: RelayConfig = {
 type HomePageProps = {
   startChat: Pick<StartChat, "run">;
   relayConfig: { load(): Promise<RelayConfig> };
-  sessions: Pick<ChatSessions, "get" | "subscribe">;
+  sessions: Pick<ChatSessions, "all" | "subscribeAll" | "end">;
+  clock: Clock;
   openChat: (chatId: string) => void;
 };
 
-/** Home: start a chat, then share its link. */
-function HomePage({ startChat, relayConfig, sessions, openChat }: HomePageProps) {
-  const [state, setState] = useState<HomeState>({ step: "idle" });
+/** Main page: start a chat, and every chat this browser holds. */
+function HomePage({ startChat, relayConfig, sessions, clock, openChat }: HomePageProps) {
+  const [state, setState] = useState<StartState>("idle");
   const [lifetimes, setLifetimes] = useState<RelayConfig | null>(null);
   const [lifetimeHours, setLifetimeHours] = useState<number | null>(null);
+  const chats = useChatList(sessions);
   const offered = lifetimes ?? FALLBACK_CONFIG;
   const chosenHours = lifetimeHours ?? offered.defaultLifetimeHours;
 
@@ -40,41 +40,18 @@ function HomePage({ startChat, relayConfig, sessions, openChat }: HomePageProps)
   useEffect(() => {
     relayConfig.load().then(setLifetimes, () => setLifetimes(FALLBACK_CONFIG));
   }, [relayConfig]);
-  const readyChat = state.step === "ready" ? state.chat : null;
-
-  // Once the link exists, open the chat as soon as the guest is known; stop when leaving.
-  useEffect(() => {
-    if (!readyChat) return;
-    const { chatId } = readyChat;
-    return sessions.subscribe(chatId, () => {
-      if (sessions.get(chatId)?.peer) openChat(chatId);
-    });
-  }, [readyChat, sessions, openChat]);
 
   const start = async () => {
-    setState({ step: "starting" });
+    setState("starting");
     try {
-      const chat = await startChat.run(chosenHours);
-      setState({ step: "ready", chat });
+      const { chatId } = await startChat.run(chosenHours);
+      openChat(chatId);
     } catch {
-      setState({ step: "failed" });
+      setState("failed");
     }
   };
 
-  const renderStep = () => {
-    if (state.step === "ready") return <ShareTicket link={state.chat.link} />;
-    return (
-      <StartAction
-        starting={state.step === "starting"}
-        failed={state.step === "failed"}
-        lifetimeOptionsHours={offered.lifetimeOptionsHours}
-        lifetimeHours={chosenHours}
-        onLifetimeChange={setLifetimeHours}
-        onStart={start}
-      />
-    );
-  };
-
+  const listProps = { sessions, clock, onOpen: openChat };
   return (
     <StageLayout>
       <Hero
@@ -83,12 +60,23 @@ function HomePage({ startChat, relayConfig, sessions, openChat }: HomePageProps)
             Private chat <Highlight>from a link.</Highlight>
           </>
         }
-        description="End to end encrypted. No account. Nothing stored."
+        description="End to end encrypted. No account. Kept only on your device."
       />
-      {renderStep()}
-      {(state.step === "idle" || state.step === "starting" || state.step === "failed") && (
-        <PrivacyBadges />
-      )}
+      <StartAction
+        starting={state === "starting"}
+        failed={state === "failed"}
+        lifetimeOptionsHours={offered.lifetimeOptionsHours}
+        lifetimeHours={chosenHours}
+        onLifetimeChange={setLifetimeHours}
+        onStart={start}
+      />
+      <ChatList
+        title="Started by you"
+        chats={chats.filter((c) => c.role === "host")}
+        {...listProps}
+      />
+      <ChatList title="Joined" chats={chats.filter((c) => c.role === "guest")} {...listProps} />
+      {chats.length === 0 && <PrivacyBadges />}
     </StageLayout>
   );
 }

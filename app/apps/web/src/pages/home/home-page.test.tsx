@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatChannel } from "@/services/chat/chat-channel";
@@ -7,14 +7,22 @@ import type { RelayConfig } from "@whisper-room/protocol";
 import type { HostedChat } from "@/services/chat/start-chat";
 import { HomePage } from "@/pages/home/home-page";
 
-const LINK = "https://whisperroom.app/r/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
+const LINK = "https://whisperroom.app/chat/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
 const CHAT = { chatId: "k7Qz2mPaV0bM2rT8wYc1eH", link: LINK } as HostedChat;
+const NOW = 1_765_800_000_000;
+const HOUR = 60 * 60 * 1000;
+const clock = { now: () => NOW };
 
-/** A real session store holding the chat StartChat would have saved, with no guest yet. */
-function storeWithChat() {
+type Stored = { chatId: string; role: "host" | "guest"; peer?: string; hoursLeft?: number };
+
+/** A real session store holding the given chats. */
+function storeWith(...chats: Stored[]) {
   const sessions = new ChatSessions();
-  const session = { role: "host" as const, chatId: CHAT.chatId, token: "t", expiresAt: 1 };
-  sessions.save({ ...session, peer: null, messages: [], channel: {} as ChatChannel });
+  for (const { chatId, role, peer, hoursLeft = 2 } of chats) {
+    const session = { chatId, role, token: "t", expiresAt: NOW + hoursLeft * HOUR };
+    const known = peer === undefined ? null : { name: peer };
+    sessions.save({ ...session, peer: known, messages: [], channel: {} as ChatChannel });
+  }
   return sessions;
 }
 
@@ -26,11 +34,12 @@ const CONFIG: RelayConfig = {
 
 function renderHome(
   run: (lifetimeHours: number) => Promise<HostedChat>,
-  sessions = storeWithChat(),
+  sessions = storeWith(),
   openChat = vi.fn(),
   loadConfig: () => Promise<RelayConfig> = async () => CONFIG,
 ) {
-  const props = { startChat: { run }, sessions, openChat, relayConfig: { load: loadConfig } };
+  const relayConfig = { load: loadConfig };
+  const props = { startChat: { run }, sessions, clock, openChat, relayConfig };
   render(<HomePage {...props} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
@@ -43,11 +52,10 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the share link once the chat is created", async () => {
-    await userEvent.click(renderHome(async () => CHAT));
-    expect(await screen.findByRole("heading", { name: "Your chat is ready" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Share link" })).toHaveValue(LINK);
-    expect(screen.getByRole("status")).toHaveTextContent("Waiting for the other person to join");
+  it("opens the new chat's page once it is created", async () => {
+    const openChat = vi.fn();
+    await userEvent.click(renderHome(async () => CHAT, storeWith(), openChat));
+    await vi.waitFor(() => expect(openChat).toHaveBeenCalledWith(CHAT.chatId));
   });
 
   it("disables the button while the chat is being created", async () => {
@@ -60,16 +68,6 @@ describe("HomePage", () => {
     await userEvent.click(renderHome(async () => Promise.reject(new Error("offline"))));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't start a chat");
     expect(screen.getByRole("button", { name: "Start a chat" })).toBeEnabled();
-  });
-
-  it("opens the chat as soon as the guest is known", async () => {
-    const sessions = storeWithChat();
-    const openChat = vi.fn();
-    await userEvent.click(renderHome(async () => CHAT, sessions, openChat));
-    await screen.findByRole("heading", { name: "Your chat is ready" });
-    expect(openChat).not.toHaveBeenCalled();
-    act(() => sessions.setPeer(CHAT.chatId, { name: "Guest" }));
-    expect(openChat).toHaveBeenCalledWith(CHAT.chatId);
   });
 
   it("offers the relay's lifetimes with its default chosen", async () => {
@@ -96,9 +94,73 @@ describe("HomePage", () => {
   it("still starts a 24 hour chat when the options can't be loaded", async () => {
     const run = vi.fn(async () => CHAT);
     const offline = () => Promise.reject(new Error("offline"));
-    const button = renderHome(run, storeWithChat(), vi.fn(), offline);
+    const button = renderHome(run, storeWith(), vi.fn(), offline);
     expect(await screen.findByRole("radio", { name: "24 h" })).toBeChecked();
     await userEvent.click(button);
     expect(run).toHaveBeenCalledWith(24);
+  });
+});
+
+describe("HomePage chat lists", () => {
+  const list = (name: string) => screen.getByRole("region", { name });
+
+  it("lists chats this browser started and joined, apart", () => {
+    const sessions = storeWith(
+      { chatId: "started-waiting", role: "host" },
+      { chatId: "started-active", role: "host", peer: "Guest" },
+      { chatId: "joined", role: "guest", peer: "Guest" },
+    );
+    renderHome(vi.fn(), sessions);
+    expect(within(list("Started by you")).getAllByRole("button")).toHaveLength(2);
+    expect(within(list("Joined")).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("shows whether the other person has joined, and the time left", () => {
+    renderHome(vi.fn(), storeWith({ chatId: "c1", role: "host", hoursLeft: 3 }));
+    const row = within(list("Started by you")).getByRole("button");
+    expect(row).toHaveTextContent("Waiting for someone to join");
+    expect(row).toHaveTextContent("Waiting · ends in 3 h 0 m");
+  });
+
+  it("shows a joined chat as active, since its host is already there", () => {
+    renderHome(vi.fn(), storeWith({ chatId: "c1", role: "guest" }));
+    const row = within(list("Joined")).getByRole("button");
+    expect(row).toHaveTextContent("Guest");
+    expect(row).toHaveTextContent("Active · ends in 2 h 0 m");
+    expect(row).not.toHaveTextContent("Waiting");
+  });
+
+  it("opens a chat from its row", async () => {
+    const openChat = vi.fn();
+    renderHome(vi.fn(), storeWith({ chatId: "c1", role: "guest", peer: "Guest" }), openChat);
+    await userEvent.click(within(list("Joined")).getByRole("button", { name: /Guest/ }));
+    expect(openChat).toHaveBeenCalledWith("c1");
+  });
+
+  it("puts the chat ending soonest first", () => {
+    const sessions = storeWith(
+      { chatId: "later", role: "guest", peer: "Later", hoursLeft: 5 },
+      { chatId: "sooner", role: "guest", peer: "Sooner", hoursLeft: 1 },
+    );
+    renderHome(vi.fn(), sessions);
+    const rows = within(list("Joined")).getAllByRole("button");
+    expect(rows[0]).toHaveTextContent("Sooner");
+    expect(rows[1]).toHaveTextContent("Later");
+  });
+
+  it("updates when a chat starts, gets its guest or ends", () => {
+    const sessions = storeWith({ chatId: "c1", role: "host" });
+    renderHome(vi.fn(), sessions);
+    act(() => sessions.setPeer("c1", { name: "Guest" }));
+    expect(within(list("Started by you")).getByRole("button")).toHaveTextContent("Active");
+    act(() => sessions.end("c1", "expired"));
+    expect(screen.queryByRole("region", { name: "Started by you" })).not.toBeInTheDocument();
+  });
+
+  it("drops a chat whose time is up", () => {
+    const sessions = storeWith({ chatId: "c1", role: "guest", peer: "Guest", hoursLeft: -1 });
+    renderHome(vi.fn(), sessions);
+    expect(sessions.all()).toEqual([]);
+    expect(screen.queryByRole("region", { name: "Joined" })).not.toBeInTheDocument();
   });
 });
