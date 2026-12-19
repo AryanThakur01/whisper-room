@@ -212,4 +212,17 @@ describe("HomePage chat lists", () => {
     await userEvent.click(screen.getByRole("button", { name: "End for both of us" }));
     expect(endChat.run).toHaveBeenCalledWith("c1");
   });
+
+  it("reaches every control in reading order with Tab alone", async () => {
+    renderHome(vi.fn());
+    await screen.findByRole("radio", { name: "12 h" });
+    await userEvent.tab();
+    expect(screen.getByRole("textbox", { name: "Your name" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("checkbox", { name: "Remember my name" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("radio", { name: "12 h" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Start a chat" })).toHaveFocus();
+  });
 });

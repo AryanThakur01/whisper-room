@@ -33,7 +33,7 @@ function CopyField({ label, value, className }: CopyFieldProps) {
     className,
   );
   const field = cn(
-    "h-12 w-full min-w-0 truncate rounded-full bg-surface px-5 font-mono text-code-sm text-ink shadow-sunken outline-none",
+    "focus-ring h-12 w-full min-w-0 truncate rounded-full bg-surface px-5 font-mono text-code-sm text-ink shadow-sunken outline-none",
     "sm:h-auto sm:flex-1 sm:rounded-none sm:bg-transparent sm:px-0 sm:shadow-none",
   );
   return (

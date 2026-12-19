@@ -34,11 +34,9 @@ function WaitingRoom({ link, timeLeft, onHome, onEnd }: WaitingRoomProps) {
         <ShareButton link={link} />
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <WaitingDots label={WAITING} />
-          <Text variant="body-sm" tone="muted" aria-hidden="true">
-            Waiting for them ·
-          </Text>
           <Text variant="body-sm" tone="muted" numeric>
-            Ends in {timeLeft}
+            <span aria-hidden="true">Waiting for them · </span>
+            <span>Ends in {timeLeft}</span>
           </Text>
         </div>
       </Card>

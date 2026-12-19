@@ -1,4 +1,4 @@
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft, Clock, X } from "lucide-react";
 import { EndChatDialog } from "@/components/blocks/end-chat-dialog";
 import { VerifyDialog } from "@/components/blocks/verify-dialog";
 import { Button } from "@/components/elements/button";
@@ -23,7 +23,7 @@ function ChatHeader(props: ChatHeaderProps) {
       <Button variant="ghost" size="icon" aria-label="All chats" onClick={onHome}>
         <ArrowLeft aria-hidden="true" />
       </Button>
-      <IconBadge tone="accent" size="md" className="shrink-0 shadow-raised-xs">
+      <IconBadge tone="accent" size="md" className="size-10 shrink-0 shadow-raised-xs sm:size-12">
         <Text variant="title" tone="inherit" as="span">
           {peerName.charAt(0)}
         </Text>
@@ -37,7 +37,14 @@ function ChatHeader(props: ChatHeaderProps) {
           <StatusDot status={peerOnline ? "online" : "offline"} />
           <span>{peerOnline ? "Online" : "Offline"}</span>
           <span aria-hidden="true">·</span>
-          <span className="truncate">{timeLeft} left</span>
+          {/* A clock instead of the word "left" keeps it short on phones; readers still hear it. */}
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <Clock aria-hidden="true" className="size-3 shrink-0" />
+            <span className="truncate">
+              {timeLeft}
+              <span className="sr-only"> left</span>
+            </span>
+          </span>
         </Text>
       </div>
       <VerifyDialog peerName={peerName} safetyCode={safetyCode} />

@@ -20,3 +20,13 @@
     @apply bg-canvas font-sans text-body text-ink antialiased;
   }
 }
+
+/* "Reduce motion": presses and hovers change at once instead of animating (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

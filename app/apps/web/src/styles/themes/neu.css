@@ -14,7 +14,8 @@
 
   --accent: light-dark(#5b3fd9, #a897ff);
   --on-accent: light-dark(#ffffff, #16121f);
-  --danger: light-dark(#c2412d, #ff8a73);
+  /* Deeper than clay's red: the grey canvas needs it for 4.5:1 (WCAG AA). */
+  --danger: light-dark(#ad3825, #ff8a73);
   --on-danger: light-dark(#ffffff, #16121f);
   --online: light-dark(#5b3fd9, #a897ff);
   --offline: light-dark(#9a9eb0, #5f6372);

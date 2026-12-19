@@ -104,7 +104,9 @@ describe("ChatPage", () => {
 
   it("shows how long the chat has left", () => {
     renderChat(storeWith());
-    expect(screen.getByText("5 h 12 m left")).toBeInTheDocument();
+    // "left" is screen-reader-only text beside a clock icon, so match the whole span.
+    const timeLeft = (_: string, el: Element | null) => el?.textContent === "5 h 12 m left";
+    expect(screen.getAllByText(timeLeft)[0]).toBeInTheDocument();
     expect(screen.queryByText(/ends in 5 minutes/)).not.toBeInTheDocument();
   });
 
@@ -252,5 +254,33 @@ describe("ChatPage notices", () => {
     const messages = [{ ...notice, from: "system" as const, status: "received" as const }];
     renderChat(storeWith({ peer: { name: "Alice" }, messages }));
     expect(screen.getByRole("note")).toHaveTextContent("couldn't be read");
+  });
+});
+
+describe("ChatPage by keyboard", () => {
+  it("opens Verify with Enter and closes it with Escape, returning focus", async () => {
+    const code = Array.from({ length: 12 }, (_, i) => String(30000 + i));
+    const channel = { safetyCode: () => code } as unknown as ChatChannel;
+    renderChat(storeWith({ peer: { name: "Alice" }, channel }));
+    const verify = screen.getByRole("button", { name: "Verify" });
+    verify.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("dialog", { name: "Verify this chat" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(verify).toHaveFocus();
+  });
+
+  it("keeps focus inside End chat, and Escape keeps the chat", async () => {
+    const { endChat } = renderChat(storeWith({ peer: { name: "Alice" } }));
+    screen.getByRole("button", { name: "End chat" }).focus();
+    await userEvent.keyboard("{Enter}");
+    const dialog = screen.getByRole("dialog", { name: "End this chat?" });
+    for (let i = 0; i < 4; i++) {
+      await userEvent.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    await userEvent.keyboard("{Escape}");
+    expect(endChat.run).not.toHaveBeenCalled();
   });
 });

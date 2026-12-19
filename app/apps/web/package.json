@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "audit:screens": "node scripts/screen-audit.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",

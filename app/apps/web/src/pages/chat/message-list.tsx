@@ -9,7 +9,9 @@ function MessageList({ messages }: { messages: ChatMessage[] }) {
   const end = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+    // Glides to the newest message, unless the system asks for less motion.
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    end.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages.length]);
 
   return (
