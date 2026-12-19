@@ -149,13 +149,18 @@ The app ends with two pages: **main** (`/`) and **chat** (`/chat/$chatId`). The 
 
 ## Slice 8: Errors and hardening
 
-**Demo:** a full link, an expired link, a tampered message and a flood of events each show the right screen or notice.
+**Demo:** another site can't connect to the relay; a flood of `send` gets `RATE_LIMITED` while normal chatting never notices; a tampered message shows a notice instead of vanishing; the app is served under a strict Content Security Policy.
 
-| Layer | Work |
-| :--- | :--- |
-| web | Error screens and notices: link full, link expired, key mismatch, message rejected (B24) |
-| relay | Rate limits, 32 KB payload limit, origin check (B17) |
-| both | Strict CSP, HTTPS and WSS only (B31) |
+Already in place: the link full, link expired and key mismatch screens (join step), and the 32 KB payload limit.
+
+| Piece | Layer | Work |
+| :--- | :--- | :--- |
+| 8.1 | relay | Origin check: a WebSocket connection is accepted only from `CLIENT_ORIGIN` (B17) |
+| 8.2 | relay | Rate limits per connection, as in [API spec section 7](../phase-04/api-spec.md): `create` 5 a minute; `get_bundle`, `join`, `resume`, `leave` 20 a minute; `send` 10 a second, bursts of 20; answered `RATE_LIMITED` (R26) |
+| 8.3 | relay | A cap on all events per connection, so a client flooding unknown or malformed events is disconnected; the 32 KB limit stays (R27) |
+| 8.4 | web | `RATE_LIMITED` is retried quietly with a short back-off; if it persists the message shows "Not sent" |
+| 8.5 | web | A message that can't be decrypted shows "A message couldn't be read and was dropped", at most once every few seconds (B24) |
+| 8.6 | both | Strict CSP and HSTS for the web app (set in Vite for dev and preview, written down for the host); the relay sends the same protective headers (B31) |
 
 ## Slice 9: Design
 

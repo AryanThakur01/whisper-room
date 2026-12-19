@@ -124,8 +124,11 @@ A client acknowledges a `deliver` even when decryption fails (tampered or replay
 | Events | Limit |
 | :--- | :--- |
 | `create` | 5 per minute |
-| `get_bundle`, `join`, `resume` | 20 per minute |
+| `get_bundle`, `join`, `resume`, `leave` | 20 per minute, shared |
 | `send` | 10 per second, burst 20 |
+| Every event together, known or not | 30 per second, burst 60; past that the connection is closed |
+
+Over a limit the request is answered `RATE_LIMITED`. The client retries `send` after 0.5, 1 and 2 seconds with the same envelope, then marks the message "Not sent".
 
 ## 8. Example: a full chat
 

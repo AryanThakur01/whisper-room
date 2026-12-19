@@ -289,12 +289,15 @@ Full decision in [phase 3 theming](../phase-03/theming.md). Claymorphism ships f
 
 | Control | Setting |
 | :--- | :--- |
-| Transport | HTTPS and WSS only; HSTS |
-| Content Security Policy | `default-src 'self'; script-src 'self'; connect-src 'self' wss://<relay host>; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'` |
-| Other headers | `Referrer-Policy: no-referrer` (keeps chat ids out of referrers), `X-Content-Type-Options: nosniff` |
+| Transport | HTTPS and WSS only; HSTS (`max-age=63072000; includeSubDomains`) |
+| Content Security Policy (web) | `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://<relay host> wss://<relay host>; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. `'wasm-unsafe-eval'` runs libsodium; `'unsafe-inline'` styles are Radix's positioning attributes. Built by `apps/web/src/configs/security-headers.ts`; Vite serves it in dev (plus what hot reload needs) and preview, and **the host must send the same headers** for the production build |
+| Content Security Policy (relay) | `default-src 'none'; frame-ancestors 'none'` on every HTTP answer |
+| Other headers | `Referrer-Policy: no-referrer` (keeps chat ids out of referrers), `X-Content-Type-Options: nosniff`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin` |
+| Fonts | Self-hosted and never inlined, so `font-src 'self'` holds |
 | Third party scripts | None on any page |
 | Input validation | Every event payload validated with `zod`; extra fields rejected |
-| Origin check | Socket.IO connections accepted only from `CLIENT_ORIGIN` |
+| Origin check | Socket.IO connections accepted only when the `Origin` header equals `CLIENT_ORIGIN`; one without an `Origin` is refused |
+| Rate limits | Per connection, token buckets (API spec section 7); every event together is capped too, and a flood disconnects |
 
 ## 13. Testing
 
