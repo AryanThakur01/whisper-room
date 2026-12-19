@@ -5,12 +5,12 @@ const configs = {
     relayUrl: "http://localhost:8080",
   },
   staging: {
-    appUrl: "https://staging.whisperroom.app",
-    relayUrl: "https://relay.staging.whisperroom.app",
+    appUrl: "https://staging.whisper.aryanthakur.dev",
+    relayUrl: "https://relay.staging.whisper.aryanthakur.dev",
   },
   production: {
-    appUrl: "https://whisperroom.app",
-    relayUrl: "https://relay.whisperroom.app",
+    appUrl: "https://whisper.aryanthakur.dev",
+    relayUrl: "https://relay.whisper.aryanthakur.dev",
   },
 };
 

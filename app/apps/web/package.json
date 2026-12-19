@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "test": "vitest run",
-    "audit:screens": "node scripts/screen-audit.mjs"
+    "audit:screens": "node scripts/screen-audit.mjs",
+    "caddy-headers": "node scripts/caddy-headers.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",

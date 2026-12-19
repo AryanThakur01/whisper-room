@@ -16,8 +16,8 @@ describe("securityHeaders for a production build", () => {
   it("connects only to the app and its relay, over HTTPS and WSS", () => {
     expect(csp["connect-src"]).toEqual([
       "'self'",
-      "https://relay.whisperroom.app",
-      "wss://relay.whisperroom.app",
+      "https://relay.whisper.aryanthakur.dev",
+      "wss://relay.whisper.aryanthakur.dev",
     ]);
   });
 
