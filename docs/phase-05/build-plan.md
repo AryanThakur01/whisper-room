@@ -133,12 +133,19 @@ The app ends with two pages: **main** (`/`) and **chat** (`/chat/$chatId`). The 
 
 ## Slice 7: Names, verification, sharing
 
-**Demo:** both enter names and see each other's in the header; the verify popup shows the same safety code in both tabs; the link copies with “Copied”.
+**Demo:** Alice enters her name and starts a chat; Bob enters his and joins; each sees the other's name in the header and on the main page. Both open Verify and see the same safety code. On a phone, Share opens the share sheet.
 
-| Layer | Work |
-| :--- | :--- |
-| web | Name input on start and join, sent as an encrypted `profile` payload (B35); verify popup (B36); copy link (B25); native Share on mobile (B28) |
-| protocol | Plaintext payloads `profile` and `text`; safety code from both identity keys |
+| Piece | Layer | Work |
+| :--- | :--- | :--- |
+| 7.1 | protocol | `SafetyCode.of(keyA, keyB)` per [technical design section 8](../phase-04/technical-design.md): both identity keys sorted, SHA-512, 12 groups of 5 digits. Tests: same code on both sides, different keys give a different code, a fixed test vector (B36) |
+| 7.2 | protocol | Both identity keys readable from a running or restored ratchet (they are its associated data), so the code survives a refresh |
+| 7.3 | web | Name field on the main page and the join step: up to 32 characters, trimmed, blank means "Guest". A "Remember my name on this device" checkbox, unticked by default; unticking deletes the saved name (B35) |
+| 7.4 | web | Names travel end to end encrypted: the guest's first message carries its `profile`; the host sends its own `profile` as soon as the guest's first message arrives (R39) |
+| 7.5 | web | Names wherever "Guest" shows today: chat header, main page rows, end screens. A received name is checked again (length, characters) and shown only as text |
+| 7.6 | web | Verify in the chat header: a popup with the safety code and how to compare it (R40) |
+| 7.7 | web | Share next to Copy where the browser has a native share sheet, hidden elsewhere (B28); Copy with "Copied" already exists (B25) |
+
+**Decisions:** the host's name is not put in the link (the join step stays "You're invited to a private chat"); names can't be changed during a chat.
 
 ## Slice 8: Errors and hardening
 
