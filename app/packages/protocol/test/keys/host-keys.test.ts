@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Fingerprint, HostKeys } from "../../src";
+import { CryptoError, Fingerprint, HostKeys, X3dhInitiator, X3dhResponder } from "../../src";
 
 describe("HostKeys", () => {
   it("creates fresh keys for every chat", () => {
@@ -45,5 +45,36 @@ describe("HostKeys", () => {
     expect(host.oneTimePreKey).toBeNull();
     expect(host.findOneTimePreKey(1)).toBeNull();
     expect(host.toBundle().oneTimePreKey).toBeNull();
+  });
+});
+
+describe("HostKeys export and restore", () => {
+  const roundTrip = (host: HostKeys) => HostKeys.restore(JSON.parse(JSON.stringify(host.export())));
+
+  it("restores the same identity, fingerprint and public bundle", () => {
+    const host = HostKeys.generate();
+    const restored = roundTrip(host);
+    expect(restored.fingerprint).toBe(host.fingerprint);
+    expect(restored.toBundle().toJSON()).toEqual(host.toBundle().toJSON());
+  });
+
+  it("restores keys that still complete a guest's handshake", () => {
+    const host = HostKeys.generate();
+    const guest = X3dhInitiator.start(host.toBundle(), host.fingerprint);
+    const restored = roundTrip(host);
+    const accepted = X3dhResponder.accept(restored, guest.header);
+    expect(accepted.sharedKey).toEqual(guest.sharedKey);
+  });
+
+  it("remembers that the one-time prekey was used", () => {
+    const host = HostKeys.generate();
+    host.deleteOneTimePreKey();
+    expect(roundTrip(host).oneTimePreKey).toBeNull();
+  });
+
+  it("refuses a record with a key of the wrong length", () => {
+    const secrets = HostKeys.generate().export();
+    const broken = { ...secrets, identityPrivateKey: "abc" };
+    expect(() => HostKeys.restore(broken)).toThrow(CryptoError);
   });
 });

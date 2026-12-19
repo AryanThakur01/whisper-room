@@ -23,6 +23,8 @@ export class Ed25519 {
 
 /** An Ed25519 identity key pair: signs prekeys and doubles as an X25519 key for X3DH. */
 export class Ed25519KeyPair {
+  static readonly PRIVATE_KEY_LENGTH = 64;
+
   private constructor(
     readonly publicKey: Uint8Array,
     private readonly privateKey: Uint8Array,
@@ -31,6 +33,18 @@ export class Ed25519KeyPair {
   static generate(): Ed25519KeyPair {
     const { publicKey, privateKey } = Sodium.lib.crypto_sign_keypair();
     return new Ed25519KeyPair(publicKey, privateKey);
+  }
+
+  /** Rebuilds a key pair from `exportPrivateKey()`; the public key is derived again. */
+  static fromPrivateKey(privateKey: Uint8Array): Ed25519KeyPair {
+    Bytes.assertLength(privateKey, Ed25519KeyPair.PRIVATE_KEY_LENGTH, "Ed25519 private key");
+    const publicKey = Sodium.lib.crypto_sign_ed25519_sk_to_pk(privateKey);
+    return new Ed25519KeyPair(publicKey, privateKey);
+  }
+
+  /** Only for saving on this device; never sent anywhere. */
+  exportPrivateKey(): Uint8Array {
+    return this.privateKey;
   }
 
   sign(message: Uint8Array): Uint8Array {

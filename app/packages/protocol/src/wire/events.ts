@@ -3,6 +3,7 @@ import type { GetBundleRequest, GetBundleResult } from "./get-bundle";
 import type { JoinRequest, JoinResult } from "./join";
 import type { ChatExpired, Delivery, PeerJoined } from "./pushes";
 import type { Result } from "./result";
+import type { ResumeRequest, ResumeResult } from "./resume";
 import type { SendRequest, SendResult } from "./send";
 
 export interface Hello {
@@ -19,6 +20,7 @@ export interface ClientEvents {
   ) => void;
   join: (request: JoinRequest, callback: (result: Result<JoinResult>) => void) => void;
   send: (request: SendRequest, callback: (result: Result<SendResult>) => void) => void;
+  resume: (request: ResumeRequest, callback: (result: Result<ResumeResult>) => void) => void;
 }
 
 /** Events the relay pushes to a client. */

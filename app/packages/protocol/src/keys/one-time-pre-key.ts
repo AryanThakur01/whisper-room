@@ -17,6 +17,10 @@ export class OneTimePreKey {
     return new OneTimePreKey(id, X25519KeyPair.generate());
   }
 
+  static restore(id: number, privateKey: Uint8Array): OneTimePreKey {
+    return new OneTimePreKey(id, X25519KeyPair.fromPrivateKey(privateKey));
+  }
+
   toPublic(): PublicOneTimePreKey {
     return { id: this.id, publicKey: this.keyPair.publicKey };
   }

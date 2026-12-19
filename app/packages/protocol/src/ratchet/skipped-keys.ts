@@ -1,5 +1,10 @@
 import { Bytes } from "../crypto";
 
+const MESSAGE_KEY_LENGTH = 32;
+
+/** Skipped keys as plain data, oldest first, for saving on this device only. */
+export type SkippedKeysSecrets = { id: string; key: string }[];
+
 /** Message keys kept for messages that have not arrived yet, each usable once. */
 export class SkippedKeys {
   static readonly MAX_KEYS = 1000;
@@ -30,6 +35,17 @@ export class SkippedKeys {
 
   clone(): SkippedKeys {
     return new SkippedKeys(new Map(this.keys));
+  }
+
+  /** Keeps insertion order, so the oldest key is still the first to be dropped after a restore. */
+  export(): SkippedKeysSecrets {
+    return [...this.keys].map(([id, key]) => ({ id, key: Bytes.toBase64Url(key) }));
+  }
+
+  static restore(secrets: SkippedKeysSecrets): SkippedKeys {
+    const decode = (key: string) =>
+      Bytes.fromBase64UrlOfLength(key, MESSAGE_KEY_LENGTH, "Skipped message key");
+    return new SkippedKeys(new Map(secrets.map(({ id, key }) => [id, decode(key)])));
   }
 
   private static id(ratchetKey: Uint8Array, messageNumber: number): string {

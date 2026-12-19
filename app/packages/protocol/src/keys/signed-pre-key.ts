@@ -24,6 +24,12 @@ export class SignedPreKey {
     return new SignedPreKey(id, keyPair, signature);
   }
 
+  /** Rebuilds a saved prekey; the signature was checked when it was made. */
+  static restore(id: number, privateKey: Uint8Array, signature: Uint8Array): SignedPreKey {
+    Bytes.assertLength(signature, Ed25519.SIGNATURE_LENGTH, "Signed prekey signature");
+    return new SignedPreKey(id, X25519KeyPair.fromPrivateKey(privateKey), signature);
+  }
+
   /** Checks that `identityKey` signed this prekey. */
   static isValid(identityKey: Uint8Array, preKey: PublicSignedPreKey): boolean {
     const message = SignedPreKey.signedMessage(preKey.publicKey);

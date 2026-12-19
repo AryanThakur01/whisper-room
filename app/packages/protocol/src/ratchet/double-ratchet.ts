@@ -5,7 +5,7 @@ import { RatchetError } from "./errors";
 import { RatchetKdf } from "./kdf";
 import { MessageCipher } from "./message-cipher";
 import { MessageHeader } from "./message-header";
-import { RatchetState } from "./ratchet-state";
+import { RatchetState, type RatchetStateSecrets } from "./ratchet-state";
 import { SkippedKeys } from "./skipped-keys";
 
 /** One encrypted message: the clear header and the ciphertext. */
@@ -15,6 +15,15 @@ export interface RatchetMessage {
 }
 
 /** One side of a chat's Double Ratchet session, started from the X3DH result. */
+// The session's associated data: both identity keys (technical design section 5).
+const SESSION_DATA_LENGTH = 64;
+
+/** One side's whole session as plain data, for saving on this device only. */
+export interface RatchetSecrets {
+  state: RatchetStateSecrets;
+  sessionData: string;
+}
+
 export class DoubleRatchet {
   private constructor(
     private state: RatchetState,
@@ -52,6 +61,21 @@ export class DoubleRatchet {
     });
 
     return new DoubleRatchet(state, associatedData);
+  }
+
+  /** The session as plain data; named `export`, not `toJSON`, so it never leaks by accident. */
+  export(): RatchetSecrets {
+    return { state: this.state.export(), sessionData: Bytes.toBase64Url(this.sessionData) };
+  }
+
+  /** Rebuilds a session from `export()`; it carries on exactly where it stopped. */
+  static restore(secrets: RatchetSecrets): DoubleRatchet {
+    const sessionData = Bytes.fromBase64UrlOfLength(
+      secrets.sessionData,
+      SESSION_DATA_LENGTH,
+      "Session data",
+    );
+    return new DoubleRatchet(RatchetState.restore(secrets.state), sessionData);
   }
 
   /** An independent copy of this session; tests use it to model a stolen device. */

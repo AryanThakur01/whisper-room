@@ -1,5 +1,5 @@
 export { Chain } from "./chain";
-export { DoubleRatchet, type RatchetMessage } from "./double-ratchet";
+export { DoubleRatchet, type RatchetMessage, type RatchetSecrets } from "./double-ratchet";
 export { RatchetError } from "./errors";
 export { RatchetKdf } from "./kdf";
 export { MessageCipher } from "./message-cipher";
