@@ -26,8 +26,10 @@ Setup and the protocol were built layer by layer. Everything after that is built
 | Slice | You can… | Status | Docs |
 | :--- | :--- | :--- | :--- |
 | 0 | Setup and protocol (B1 to B9) | Done | [protocol](packages/protocol/README.md) |
-| 1 | Create a chat and see its link | Next | Added when built |
-| 2 to 9 | Join, chat, expiry, offline, names, errors, design, ship | Not started | Added when built |
+| 1 to 4 | Create, join, chat back and forth, lifetime and expiry | Done | Added when built |
+| 5 | Persistent chats on two pages | Done | Added when built |
+| 6 | Offline, return, leave | Next | Added when built |
+| 7 to 10 | Names, errors, design, ship | Not started | Added when built |
 
 ## Working in the monorepo
 

@@ -22,11 +22,12 @@ Events and errors follow the [API spec](../phase-04/api-spec.md); tables follow 
 | 2 | Open the link and send “hi” | B13, B18, B20, B21 (thin) |
 | 3 | Chat back and forth | B14, B21, B26 |
 | 4 | Pick a lifetime and watch it expire | B11, B19, B23, B27, B38 |
-| 5 | Go offline, come back, leave | B15, B16, B22 |
-| 6 | Use names, verify, share the link | B35, B36, B25, B28 |
-| 7 | Hit every error safely | B24, B17, B31 |
-| 8 | Use the real design on any screen | B29, B30 |
-| 9 | Ship it | B32, B33, B34 |
+| 5 | Keep chats across refreshes, from two pages | B18 complete, B15 (resume) |
+| 6 | Go offline, come back, leave | B15, B16, B22 |
+| 7 | Use names, verify, share the link | B35, B36, B25, B28 |
+| 8 | Hit every error safely | B24, B17, B31 |
+| 9 | Use the real design on any screen | B29, B30 |
+| 10 | Ship it | B32, B33, B34 |
 
 ## Slice 1: Create a chat (the skeleton)
 
@@ -71,16 +72,62 @@ Also: `.env.example` for the relay and web app.
 | web | Lifetime picker from config (B19 complete); time remaining and expired screen (B23); 5 minutes left notice (B27) |
 | relay | `GET /api/config` (B11); `LIFETIME_NOT_ALLOWED` and the max check (B12 complete); expiry job every minute with `expired` push (B38) |
 
-## Slice 5: Offline, return, leave
+## Slice 5: Persistent chats on two pages
+
+**Demo:** Alice starts a chat and lands on its chat page with a link and QR code; Bob scans the QR and joins; they chat. Both refresh: each sees the conversation again and new messages keep arriving. The main page lists Alice's chat under “Started by you” and Bob's under “Joined”.
+
+Built in two parts, each ending in a working demo.
+
+### 5a: Persistence (IndexedDB)
+
+Each chat's keys, seat token and decrypted messages live in this browser's IndexedDB, encrypted, in one record per chat. A refresh restores every chat and reconnects it.
+
+| Piece | Layer | Work |
+| :--- | :--- | :--- |
+| 5a.1 | protocol | Save and restore keys: `HostKeys` and the Double Ratchet state (root key, chains, skipped keys) to JSON and back. Tests: after a restore, decryption and encryption continue exactly where they stopped |
+| 5a.2 | web | `ChatChannel` saves and restores itself: the host's keys before the guest's first message, the ratchet after |
+| 5a.3 | web | `ChatVault`: one IndexedDB database; each chat stored as one record, encrypted with a non-extractable AES-GCM key kept in the same database. `put`, `get`, `list`, `delete` |
+| 5a.4 | web | `ChatSessions` writes every change (new chat, peer, message, status) to the vault, restores every chat on load, drops expired ones, and deletes a chat's record when it ends |
+| 5a.5 | relay | `resume { chatId, token }`: compares the token's hash with the seat (constant time), seats the connection, answers `role`, `expiresAt`, `peerJoined`, `peerOnline`, then delivers that seat's queued messages; `UNAUTHORIZED` or `CHAT_NOT_FOUND` otherwise (B15) |
+| 5a.6 | web | On every connection, `resume` each stored chat, so a refresh or a dropped connection picks up where it left off |
+
+### 5b: Two pages
+
+The app ends with two pages: **main** (`/`) and **chat** (`/chat/$chatId`). The share link points at the chat page, which handles host and guest alike.
+
+| Piece | Layer | Work |
+| :--- | :--- | :--- |
+| 5b.1 | web | The share link becomes `/chat/<chatId>#<fingerprint>` (was `/r/…`); `ShareLink.build` and `parse` change, the `/r/$chatId` route goes |
+| 5b.2 | web | The chat page decides what to show from the vault and the link: no stored chat and a fingerprint → the guest's join step (and its failure screens); host before the guest arrives → waiting with link and QR; otherwise the conversation; ended chats → expired or not-open screens |
+| 5b.3 | web | QR code of the share link on the host's waiting view, drawn in the browser (no outside service); scanning it with a phone camera opens the chat page |
+| 5b.4 | web | Main page: start a chat (lifetime picker) and go straight to its chat page; two lists from the vault, “Started by you” and “Joined”, each row showing the other person, waiting or active, and time left; a row opens its chat |
+| 5b.5 | web | Clean-up: the Join page, share ticket and `/r` route are removed; the router holds the two pages (plus `/components` in development) |
+
+### Docs to update with this slice
+
+* **PRD R19 / privacy promise:** from “nothing is stored” to “stored only on your device, encrypted, until the chat ends; the server never has your keys or messages”.
+* **Technical design:** section 4 (link format), section 10.1 (session manager now persisted), section 10.5 (routes).
+* **This plan and the phase 5 README** as pieces land.
+
+### Decisions
+
+1. **Encryption at rest:** yes, with a non-extractable AES-GCM browser key.
+2. **QR scanning:** the phone's camera app opens the link; no in-app scanner.
+3. **Two tabs:** one tab holds the chats (Web Locks); another shows "open in another tab".
+4. **List labels:** "Started by you" and "Joined".
+
+## Slice 6: Offline, return, leave
 
 **Demo:** Bob closes his tab, Alice sends two messages, Bob returns and receives both; Alice leaves and Bob sees “other person left”.
 
 | Layer | Work |
 | :--- | :--- |
-| web | Online and Offline in the header, `leave` on `pagehide` (B22); reconnect with `resume`; “other person left” notice |
-| relay | `presence` pushes, queue up to 500 per person, `QUEUE_FULL`, `resume` replays queued `deliver` events (B15); `leave` deletes the chat, `peer_left` push (B16) |
+| web | Online and Offline in the header, `leave` on `pagehide` (B22); “other person left” notice |
+| relay | `presence` pushes, queue up to 500 per person, `QUEUE_FULL` (B15); `leave` deletes the chat, `peer_left` push (B16) |
 
-## Slice 6: Names, verification, sharing
+`resume` moved to slice 5, which needs it to reconnect stored chats.
+
+## Slice 7: Names, verification, sharing
 
 **Demo:** both enter names and see each other's in the header; the verify popup shows the same safety code in both tabs; the link copies with “Copied”.
 
@@ -89,7 +136,7 @@ Also: `.env.example` for the relay and web app.
 | web | Name input on start and join, sent as an encrypted `profile` payload (B35); verify popup (B36); copy link (B25); native Share on mobile (B28) |
 | protocol | Plaintext payloads `profile` and `text`; safety code from both identity keys |
 
-## Slice 7: Errors and hardening
+## Slice 8: Errors and hardening
 
 **Demo:** a full link, an expired link, a tampered message and a flood of events each show the right screen or notice.
 
@@ -99,7 +146,7 @@ Also: `.env.example` for the relay and web app.
 | relay | Rate limits, 32 KB payload limit, origin check (B17) |
 | both | Strict CSP, HTTPS and WSS only (B31) |
 
-## Slice 8: Design
+## Slice 9: Design
 
 **Demo:** every screen uses the neumorphic components, passes WCAG AA contrast and works at phone width.
 
@@ -107,7 +154,7 @@ Also: `.env.example` for the relay and web app.
 | :--- | :--- |
 | web | Design tokens and components (B29); responsive layout (B30) |
 
-## Slice 9: Ship
+## Slice 10: Ship
 
 **Demo:** the public link works from two phones.
 

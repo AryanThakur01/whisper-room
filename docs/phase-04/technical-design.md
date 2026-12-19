@@ -23,7 +23,7 @@ flowchart LR
 | Component | Owns | Never has |
 | :--- | :--- | :--- |
 | `packages/protocol` | Key generation, X3DH, Double Ratchet, envelopes, safety code, wire message types | Network, storage or UI code |
-| `apps/web` | UI, themes, session manager, keys and messages in memory | Anything persisted except the theme preference |
+| `apps/web` | UI, themes, session manager, keys and messages in an encrypted IndexedDB vault on the device | Anything sent to the server unencrypted |
 | `apps/server` | Chats, participants, queued ciphertext, presence, expiry, rate limits | Private keys, plaintext, display names, link fingerprints |
 
 ## 2. Stack and repo layout
@@ -76,7 +76,7 @@ Ed25519 to X25519 conversion: `crypto_sign_ed25519_pk_to_curve25519`, `crypto_si
 ## 4. Share link
 
 ```
-https://whisperroom.app/r/<chatId>#<fingerprint>.<name>
+https://whisperroom.app/chat/<chatId>#<fingerprint>.<name>
 ```
 
 | Part | Content | Sent to server? |
@@ -85,7 +85,7 @@ https://whisperroom.app/r/<chatId>#<fingerprint>.<name>
 | `fingerprint` | Host identity fingerprint (section 3) | No |
 | `name` | Host display name, base64url UTF 8, optional, up to 32 characters | No |
 
-Browsers never send the part after `#` to the server. The name lets the Join screen say "Alex invited you" without the server learning it.
+Browsers never send the part after `#` to the server. The name lets the join step say "Alex invited you" without the server learning it. The chat page also shows the link as a QR code, drawn in the browser; scanning it with a phone camera opens the same page.
 
 ## 5. Handshake (X3DH)
 
@@ -233,7 +233,7 @@ Environment variables; lifetime values are served by `GET /api/config` (R37).
 
 ### 10.1 Session manager
 
-Holds `Map<chatId, Session>` in memory, so multiple chats are possible later without changes.
+Holds `Map<chatId, Session>` for every chat this browser started or joined, and saves each change to the vault.
 
 | Field | Content |
 | :--- | :--- |
@@ -241,8 +241,13 @@ Holds `Map<chatId, Session>` in memory, so multiple chats are possible later wit
 | `token` | Participant token |
 | `keys` | Identity, prekeys (host), ratchet state |
 | `peer` | Display name, presence |
-| `messages` | Decrypted messages with status `sending` or `sent` |
+| `messages` | Decrypted messages with status `sending`, `sent`, `failed` or `received` |
 | `expiresAt` | From the server |
+| `link` | The share link (host only), to show again after a refresh |
+
+**Vault.** One IndexedDB database holds one record per chat, encrypted with AES-GCM (a fresh nonce per save) under a key the browser generates as non-extractable and keeps in the same database: scripts can use it but never read it out. Saves of one chat are queued, so an older state never overwrites a newer one. On load, expired chats are deleted and a message still `sending` becomes `failed`.
+
+**One tab.** Before connecting, the app takes a Web Lock; a second tab of the app shows "open in another tab" instead, because two tabs on one ratchet would corrupt it.
 
 ### 10.2 Connection
 
@@ -253,7 +258,7 @@ Holds `Map<chatId, Session>` in memory, so multiple chats are possible later wit
 ### 10.3 Ending
 
 * On `pagehide`, the tab sends `leave` for every session (R36).
-* Every end path (`leave`, `peer_left`, `expired`) wipes that session from memory (R19).
+* Every end path (`leave`, `peer_left`, `expired`) wipes that session from memory and from the vault (R19).
 
 ### 10.4 Countdown
 
@@ -263,13 +268,10 @@ Uses `expiresAt` minus a clock offset measured from the server time sent in `hel
 
 | Route | Screen |
 | :--- | :--- |
-| `/` | Home |
-| `/share/:chatId` | Share link (host, in memory only) |
-| `/r/:chatId` | Join, then Chat |
-| `/chat/:chatId` | Chat |
-| `/ended`, `/expired` | Chat ended, Chat expired |
+| `/` | Main: start a chat; lists "Started by you" and "Joined" |
+| `/chat/:chatId` | Chat, for host and guest |
 
-Link full, Link expired and Key mismatch are states of `/r/:chatId`.
+The chat page picks its view: the host's waiting view (link and QR code) until the guest is known; the conversation; the join step when this browser doesn't hold the chat and the link carries its fingerprint; otherwise a dead end (expired, or not on this device). Link full, Link expired and Key mismatch are states of the join step.
 
 ## 11. Theming
 

@@ -6,7 +6,7 @@ Related: [Ideation doc](../phase-01/ideation.md) · [Phases](../phases.md)
 
 ## 1. Overview
 
-**Product.** Whisper Room is a web app for private one to one chats. One person opens the app and gets a link, the other opens the link, and they are talking over end to end encryption built on the Signal Protocol (X3DH + Double Ratchet). There are no accounts and nothing is stored: closing the tab ends the chat, and every chat expires after a lifetime the host picks, up to a maximum set on the server (24 hours today).
+**Product.** Whisper Room is a web app for private one to one chats. One person opens the app and gets a link, the other opens the link, and they are talking over end to end encryption built on the Signal Protocol (X3DH + Double Ratchet). There are no accounts, and a chat is stored only on the devices of its two people, encrypted, until it ends; every chat expires after a lifetime the host picks, up to a maximum set on the server (24 hours today).
 
 **MVP goal.** Ship a working, deployed, end to end encrypted one to one chat that a stranger can use from a link with zero setup, and that is structured to grow into multiple chats and stranger matching later.
 
@@ -90,7 +90,7 @@ Priority uses MoSCoW: **Must** ships in the MVP; **Should** ships if time allows
 | R16 | Messages that arrive out of order decrypt correctly. At most 1,000 skipped message keys are kept per chat | Must |
 | R17 | Tampered messages (any changed byte in header or ciphertext) fail to decrypt and are discarded, with a notice in the chat | Must |
 | R18 | Replayed or duplicate messages are discarded | Must |
-| R19 | All private keys, ratchet state and messages live only in the tab's memory and are wiped when the chat ends | Must |
+| R19 | Private keys, ratchet state and messages are stored only on the person's device, encrypted with a browser key that can't be exported, and are wiped when the chat ends; the server never has them | Must |
 | R20 | Cryptographic primitives come from libsodium (X25519, Ed25519, HKDF SHA 256, XChaCha20 Poly1305); the protocol logic is ours | Must |
 
 ### 5.4 Relay server
