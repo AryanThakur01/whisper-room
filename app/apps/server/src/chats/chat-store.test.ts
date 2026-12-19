@@ -178,3 +178,40 @@ describe("ChatStore.deleteExpired", () => {
     expect(await store.deleteExpired()).toEqual([]);
   });
 });
+
+describe("ChatStore.findSeat", () => {
+  async function chatWithGuest() {
+    const host = newChat();
+    const { chatId, expiresAt } = await store.create(host);
+    const guestHash = Buffer.alloc(32, 7);
+    await store.join({ chatId, tokenHash: guestHash, envelope: Requests.firstEnvelope() });
+    return { chatId, expiresAt, hostHash: host.tokenHash, guestHash };
+  }
+
+  it("recognises the host and the guest by their token hashes", async () => {
+    const { chatId, expiresAt, hostHash, guestHash } = await chatWithGuest();
+    const seated = { status: "seated", expiresAt, peerJoined: true };
+    expect(await store.findSeat(chatId, hostHash)).toEqual({ ...seated, role: "host" });
+    expect(await store.findSeat(chatId, guestHash)).toEqual({ ...seated, role: "guest" });
+  });
+
+  it("says when the guest hasn't joined yet", async () => {
+    const host = newChat();
+    const { chatId } = await store.create(host);
+    expect(await store.findSeat(chatId, host.tokenHash)).toMatchObject({ peerJoined: false });
+  });
+
+  it("refuses a token that matches neither seat", async () => {
+    const { chatId } = await chatWithGuest();
+    expect(await store.findSeat(chatId, Buffer.alloc(32, 9))).toEqual({ status: "unauthorized" });
+  });
+
+  it("finds nothing for an unknown or expired chat", async () => {
+    const { chatId, hostHash } = await chatWithGuest();
+    expect(await store.findSeat("k7Qz2mPaV0bM2rT8wYc1eH", hostHash)).toEqual({
+      status: "not-found",
+    });
+    await TestDatabase.backdate(database, chatId);
+    expect(await store.findSeat(chatId, hostHash)).toEqual({ status: "not-found" });
+  });
+});

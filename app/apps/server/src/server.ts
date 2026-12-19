@@ -8,6 +8,7 @@ import { ExpiryJob } from "./expiry/expiry-job";
 import { CreateChatHandler } from "./relay/handlers/create-chat";
 import { GetBundleHandler } from "./relay/handlers/get-bundle";
 import { JoinHandler } from "./relay/handlers/join";
+import { ResumeHandler } from "./relay/handlers/resume";
 import { SendHandler } from "./relay/handlers/send";
 import { Courier } from "./relay/courier";
 import { QueueStore } from "./queue/queue-store";
@@ -27,6 +28,7 @@ export function createRelayServer(database: Database, settings: ServerConfig = c
     getBundle: new GetBundleHandler(chatStore),
     join: new JoinHandler(chatStore, seats, courier),
     send: new SendHandler(queue, seats, courier),
+    resume: new ResumeHandler(chatStore, seats, courier),
   };
   const relay = attachRelay(server, seats, handlers);
 

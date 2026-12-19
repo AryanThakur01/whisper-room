@@ -5,6 +5,7 @@ import { EventRoute } from "./event-route";
 import type { CreateChatHandler } from "./handlers/create-chat";
 import type { GetBundleHandler } from "./handlers/get-bundle";
 import type { JoinHandler } from "./handlers/join";
+import type { ResumeHandler } from "./handlers/resume";
 import type { SendHandler } from "./handlers/send";
 import { Payloads } from "./payloads";
 import type { Seats } from "./seats";
@@ -23,6 +24,7 @@ export interface RelayHandlers {
   getBundle: GetBundleHandler;
   join: JoinHandler;
   send: SendHandler;
+  resume: ResumeHandler;
 }
 
 /** Attaches the Socket.IO relay to the HTTP server and wires each connection's events. */
@@ -44,6 +46,9 @@ export function attachRelay(server: HttpServer, seats: Seats, handlers: RelayHan
     );
     EventRoute.register(socket, "send", Payloads.send, (payload) =>
       handlers.send.handle(payload, socket),
+    );
+    EventRoute.register(socket, "resume", Payloads.resume, (payload) =>
+      handlers.resume.handle(payload, socket),
     );
   });
 

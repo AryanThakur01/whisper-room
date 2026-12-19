@@ -20,6 +20,17 @@ export class Courier {
     deliveries.forEach((delivery) => this.deliver(from, delivery, role));
   }
 
+  /** After `resume`: the queued messages go to the reconnected connection itself, not the room. */
+  async deliverQueuedTo(recipient: Socket, chatId: string, role: Role): Promise<void> {
+    const deliveries = await this.queue.forRecipient(chatId, role);
+    deliveries.forEach((delivery) => {
+      const confirmed = (error: Error | null) => {
+        if (!error) void this.queue.remove(delivery.msgId, delivery.chatId, role);
+      };
+      recipient.timeout(CONFIRM_TIMEOUT_MS).emit("deliver", delivery, confirmed);
+    });
+  }
+
   /** Pushes one message; it's deleted only once its recipient confirms. */
   deliver(from: Socket, delivery: Delivery, role: Role): void {
     const recipients = from.to(delivery.chatId).timeout(CONFIRM_TIMEOUT_MS);

@@ -45,9 +45,11 @@ export const Payloads = {
   getBundle: z.strictObject({ chatId }),
   join: z.strictObject({ chatId, token: key, envelope: firstEnvelope }),
   send: z.strictObject({ chatId, envelope }),
+  resume: z.strictObject({ chatId, token: key }),
 };
 
 export type CreatePayload = z.infer<typeof Payloads.create>;
 export type GetBundlePayload = z.infer<typeof Payloads.getBundle>;
 export type JoinPayload = z.infer<typeof Payloads.join>;
 export type SendPayload = z.infer<typeof Payloads.send>;
+export type ResumePayload = z.infer<typeof Payloads.resume>;

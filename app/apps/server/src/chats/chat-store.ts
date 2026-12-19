@@ -24,6 +24,11 @@ export interface NewGuest {
 export type JoinOutcome =
   { status: "joined"; expiresAt: Date } | { status: "not-found" } | { status: "full" };
 
+export type SeatLookup =
+  | { status: "seated"; role: "host" | "guest"; expiresAt: Date; peerJoined: boolean }
+  | { status: "not-found" }
+  | { status: "unauthorized" };
+
 export interface ChatBundle {
   bundle: BundleJson;
   expiresAt: Date;
@@ -67,6 +72,27 @@ export class ChatStore {
       .where(liveChat);
     if (!row?.expiresAt) return null;
     return { bundle: row.bundle, expiresAt: row.expiresAt, hasGuest: row.guest !== null };
+  }
+
+  /** Which seat of a live chat this token hash holds, compared in constant time. */
+  async findSeat(chatId: string, tokenHash: Buffer): Promise<SeatLookup> {
+    const liveChat = and(eq(chats.id, chatId), gt(chats.expiresAt, sql`now()`));
+    const columns = {
+      role: participants.role,
+      tokenHash: participants.tokenHash,
+      expiresAt: chats.expiresAt,
+    };
+    const seats = await this.db
+      .select(columns)
+      .from(participants)
+      .innerJoin(chats, eq(participants.chatId, chats.id))
+      .where(liveChat);
+    const expiresAt = seats[0]?.expiresAt;
+    if (!expiresAt) return { status: "not-found" };
+
+    const mine = seats.find((seat) => timingSafeEqual(seat.tokenHash, tokenHash));
+    if (!mine) return { status: "unauthorized" };
+    return { status: "seated", role: mine.role, expiresAt, peerJoined: seats.length === 2 };
   }
 
   /** Seats the guest, retires the one-time prekey and queues the first envelope for the host. */
