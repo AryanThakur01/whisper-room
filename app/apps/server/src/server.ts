@@ -34,7 +34,7 @@ export function createRelayServer(database: Database, settings: ServerConfig = c
     resume: new ResumeHandler(chatStore, seats, courier, presence),
     leave: new LeaveHandler(chatStore, seats),
   };
-  const relay = attachRelay(server, seats, presence, handlers);
+  const relay = attachRelay(server, seats, presence, handlers, settings.clientOrigin);
 
   // Everyone still in an expired chat's room hears about it, then leaves the room.
   const announceExpired = (chatId: string) => {

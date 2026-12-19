@@ -10,6 +10,7 @@ import type { LeaveHandler } from "./handlers/leave";
 import type { ResumeHandler } from "./handlers/resume";
 import type { SendHandler } from "./handlers/send";
 import { Payloads } from "./payloads";
+import { ConnectionLimits } from "./rate-limits";
 import type { Seats } from "./seats";
 
 /** API spec section 3: WebSocket only, 32 KB payloads, heartbeat every 25 seconds. */
@@ -30,36 +31,77 @@ export interface RelayHandlers {
   leave: LeaveHandler;
 }
 
+/**
+ * API spec section 3: only the app's own pages may connect. CORS doesn't cover WebSockets,
+ * so the Origin header is checked here; a request without one (not from a browser page) is refused too.
+ */
+type AllowRequest = NonNullable<ServerOptions["allowRequest"]>;
+const sameOrigin =
+  (clientOrigin: string): AllowRequest =>
+  (request, callback) =>
+    callback(null, request.headers.origin === clientOrigin);
+
 /** Attaches the Socket.IO relay to the HTTP server and wires each connection's events. */
 export function attachRelay(
   server: HttpServer,
   seats: Seats,
   presence: PresenceNotices,
   handlers: RelayHandlers,
+  clientOrigin: string,
 ): Server {
-  const io = new Server(server, OPTIONS);
+  const io = new Server(server, { ...OPTIONS, allowRequest: sameOrigin(clientOrigin) });
 
   io.on("connection", (socket: Socket) => {
     const hello = { protocolVersion: PROTOCOL_VERSION, serverTime: Date.now() };
     socket.emit("hello", hello);
     socket.on("disconnect", () => void presence.closed(socket.nsp, seats.release(socket.id)));
-    EventRoute.register(socket, "create", Payloads.create, (payload) =>
-      handlers.createChat.handle(payload, socket),
+    const limits = new ConnectionLimits();
+    // Every incoming event counts; a flood ends the connection.
+    socket.use((_event, next) => {
+      if (limits.allowAny()) return next();
+      socket.disconnect(true);
+    });
+    EventRoute.register(
+      socket,
+      "create",
+      Payloads.create,
+      (payload) => handlers.createChat.handle(payload, socket),
+      limits,
     );
-    EventRoute.register(socket, "get_bundle", Payloads.getBundle, (payload) =>
-      handlers.getBundle.handle(payload),
+    EventRoute.register(
+      socket,
+      "get_bundle",
+      Payloads.getBundle,
+      (payload) => handlers.getBundle.handle(payload),
+      limits,
     );
-    EventRoute.register(socket, "join", Payloads.join, (payload) =>
-      handlers.join.handle(payload, socket),
+    EventRoute.register(
+      socket,
+      "join",
+      Payloads.join,
+      (payload) => handlers.join.handle(payload, socket),
+      limits,
     );
-    EventRoute.register(socket, "send", Payloads.send, (payload) =>
-      handlers.send.handle(payload, socket),
+    EventRoute.register(
+      socket,
+      "send",
+      Payloads.send,
+      (payload) => handlers.send.handle(payload, socket),
+      limits,
     );
-    EventRoute.register(socket, "resume", Payloads.resume, (payload) =>
-      handlers.resume.handle(payload, socket),
+    EventRoute.register(
+      socket,
+      "resume",
+      Payloads.resume,
+      (payload) => handlers.resume.handle(payload, socket),
+      limits,
     );
-    EventRoute.register(socket, "leave", Payloads.leave, (payload) =>
-      handlers.leave.handle(payload, socket),
+    EventRoute.register(
+      socket,
+      "leave",
+      Payloads.leave,
+      (payload) => handlers.leave.handle(payload, socket),
+      limits,
     );
   });
 

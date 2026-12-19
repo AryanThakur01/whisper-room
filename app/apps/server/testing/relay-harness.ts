@@ -4,11 +4,18 @@ import type { ClientEvents, Hello, ServerEvents } from "@whisper-room/protocol";
 import { eq } from "drizzle-orm";
 import type { Database } from "../src/db/database";
 import { queuedMessages } from "../src/db/schema";
+import { config } from "../src/config";
 import { createRelayServer } from "../src/server";
 
 export type TestClient = Socket<ServerEvents, ClientEvents>;
 
-const CLIENT_OPTIONS = { transports: ["websocket"], reconnection: false, forceNew: true };
+// Sent like a browser on the app's own page would, since the relay checks it.
+const CLIENT_OPTIONS = {
+  transports: ["websocket"],
+  reconnection: false,
+  forceNew: true,
+  extraHeaders: { origin: config.clientOrigin },
+};
 
 /** A relay on a free port, plus clients that connect to it. */
 export class RelayHarness {

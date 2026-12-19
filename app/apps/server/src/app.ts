@@ -10,6 +10,15 @@ export function createApp(database: Database, lifetimes: Lifetimes, clientOrigin
   const app = express();
   app.disable("x-powered-by");
 
+  // B31: the relay only answers JSON, so nothing may run, load or frame from its responses.
+  app.use((_req, res, next) => {
+    res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains");
+    next();
+  });
+
   // The web app lives on another address, so the browser needs permission to read /api answers.
   app.use("/api", (_req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", clientOrigin);

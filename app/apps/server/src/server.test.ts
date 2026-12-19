@@ -42,6 +42,16 @@ describe("relay server", () => {
     expect(hello.serverTime).toBeGreaterThanOrEqual(before);
   });
 
+  it.each(["/healthz", "/api/config"])("sends protective headers with %s", async (path) => {
+    const { headers } = await fetch(`${relay.url}${path}`);
+    expect(headers.get("content-security-policy")).toBe(
+      "default-src 'none'; frame-ancestors 'none'",
+    );
+    expect(headers.get("x-content-type-options")).toBe("nosniff");
+    expect(headers.get("referrer-policy")).toBe("no-referrer");
+    expect(headers.get("strict-transport-security")).toMatch(/^max-age=\d+; includeSubDomains$/);
+  });
+
   it("serves the lifetime options to the web app's origin only", async () => {
     const response = await fetch(`${relay.url}/api/config`);
     expect(response.status).toBe(200);

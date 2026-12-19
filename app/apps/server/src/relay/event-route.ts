@@ -1,12 +1,14 @@
 import type { Socket } from "socket.io";
 import type { Result } from "@whisper-room/protocol";
 import type { z } from "zod";
+import type { ConnectionLimits } from "./rate-limits";
 import { RelayError } from "./relay-error";
 import { Reply } from "./reply";
 
 type Handler<P, R> = (payload: P, socket: Socket) => Promise<R>;
 
 const BAD_PAYLOAD = new RelayError("BAD_REQUEST", "The request is not valid");
+const TOO_MANY = new RelayError("RATE_LIMITED", "Too many requests; try again shortly");
 
 /** Wires one request event: validate the payload, run the handler, answer through the callback. */
 export class EventRoute {
@@ -15,9 +17,12 @@ export class EventRoute {
     event: string,
     schema: S,
     handler: Handler<z.infer<S>, R>,
+    limits: ConnectionLimits,
   ): void {
     socket.on(event, async (payload: unknown, callback: unknown) => {
       if (typeof callback !== "function") return;
+      // Checked first, so malformed requests use up the allowance too.
+      if (!limits.allow(event)) return callback(Reply.failure(TOO_MANY));
       callback(await EventRoute.answer(schema, payload, socket, handler));
     });
   }
