@@ -18,14 +18,21 @@ type ConversationProps = {
   timeLeft: string;
   onSend: (text: string) => void;
   onHome: () => void;
+  onEnd: () => Promise<void>;
 };
 
 /** The conversation between the two people, end to end encrypted. */
-function Conversation({ session, remaining, timeLeft, onSend, onHome }: ConversationProps) {
+function Conversation({ session, remaining, timeLeft, onSend, onHome, onEnd }: ConversationProps) {
   return (
     <div className="mx-auto flex h-svh w-full max-w-2xl flex-col gap-4 px-4 py-4">
       <PageBackdrop />
-      <ChatHeader peerName={session.peer?.name ?? UNNAMED} timeLeft={timeLeft} onHome={onHome} />
+      <ChatHeader
+        peerName={session.peer?.name ?? UNNAMED}
+        peerOnline={session.peerOnline ?? false}
+        timeLeft={timeLeft}
+        onHome={onHome}
+        onEnd={onEnd}
+      />
       <main className="flex flex-1 flex-col items-center gap-4 overflow-y-auto py-2">
         <Chip tone="mint" size="sm" className="h-auto whitespace-normal py-1.5 text-center">
           <Lock aria-hidden="true" />

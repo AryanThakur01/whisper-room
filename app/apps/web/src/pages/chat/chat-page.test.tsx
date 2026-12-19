@@ -23,15 +23,20 @@ const HOUR = 60 * MINUTE;
 const LINK = `http://localhost:5173/chat/${CHAT_ID}#Xf3a9Lq0VbM2rT8wYc1eHg`;
 const INVITE: Invite = { chatId: CHAT_ID, fingerprint: "Xf3a9Lq0VbM2rT8wYc1eHg" };
 
-type Options = { invite?: Invite | null; join?: (invite: Invite) => Promise<unknown> };
+type Options = {
+  invite?: Invite | null;
+  join?: (invite: Invite) => Promise<unknown>;
+  end?: (chatId: string) => Promise<void>;
+};
 
 function renderChat(sessions: ChatSessions, onSend = vi.fn(), now = NOW, options: Options = {}) {
   const clock = { now: () => now };
   const onHome = vi.fn();
+  const endChat = { run: options.end ?? vi.fn(async () => {}) };
   const joinChat = { join: options.join ?? vi.fn(() => new Promise(() => {})) };
-  const props = { chatId: CHAT_ID, sessions, clock, onSend, onHome, joinChat };
+  const props = { chatId: CHAT_ID, sessions, clock, onSend, onHome, joinChat, endChat };
   render(<ChatPage {...props} invite={options.invite ?? null} />);
-  return { onSend, onHome, joinChat };
+  return { onSend, onHome, joinChat, endChat };
 }
 
 describe("ChatPage", () => {
@@ -118,6 +123,14 @@ describe("ChatPage", () => {
     expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
 
+  it("shows whether the other person is online", () => {
+    const sessions = storeWith({ peer: { name: "Guest" } });
+    renderChat(sessions);
+    expect(screen.getByText("Offline")).toBeInTheDocument();
+    act(() => sessions.setPeerOnline(CHAT_ID, true));
+    expect(screen.getByText("Online")).toBeInTheDocument();
+  });
+
   it("takes the person back to all chats", async () => {
     const { onHome } = renderChat(storeWith({ peer: { name: "Guest" } }));
     await userEvent.click(screen.getByRole("button", { name: "All chats" }));
@@ -172,5 +185,45 @@ describe("ChatPage for a guest opening the link", () => {
     renderChat(new ChatSessions(), vi.fn(), NOW, { invite });
     const title = "This chat isn't on this device";
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+});
+
+describe("ChatPage ending", () => {
+  const endFor = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "End chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "End for both of us" }));
+  };
+
+  it("ends the conversation after confirming, then goes back to all chats", async () => {
+    const { endChat, onHome } = renderChat(storeWith({ peer: { name: "Guest" } }));
+    await endFor();
+    expect(endChat.run).toHaveBeenCalledWith(CHAT_ID);
+    await vi.waitFor(() => expect(onHome).toHaveBeenCalled());
+  });
+
+  it("lets the host end a chat nobody joined yet", async () => {
+    const { endChat } = renderChat(storeWith({ link: LINK }));
+    await endFor();
+    expect(endChat.run).toHaveBeenCalledWith(CHAT_ID);
+  });
+
+  it("stays on the chat when it couldn't be ended", async () => {
+    const end = vi.fn(() => Promise.reject(new Error("offline")));
+    const { onHome } = renderChat(storeWith({ peer: { name: "Guest" } }), vi.fn(), NOW, { end });
+    await endFor();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't end the chat");
+    expect(onHome).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["peer-left", "The other person ended this chat"],
+    ["ended", "This chat has ended"],
+    ["left", "You ended this chat"],
+  ] as const)("explains a chat that ended because %s", (reason, title) => {
+    const sessions = storeWith({ peer: { name: "Guest" } });
+    renderChat(sessions);
+    act(() => sessions.end(CHAT_ID, reason));
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
 });

@@ -71,6 +71,14 @@ describe("Resumer", () => {
     expect(relay.resume).toHaveBeenCalledTimes(2);
   });
 
+  it("takes the other person's presence from the relay's answer", async () => {
+    const { relay, sessions, resumer } = setUp("a");
+    relay.resume.mockResolvedValue({ ...RESUMED, peerOnline: true });
+    relay.greet();
+    await resumer.loaded();
+    expect(sessions.get("a")?.peerOnline).toBe(true);
+  });
+
   it("ends a chat the relay no longer has", async () => {
     const { relay, sessions, resumer } = setUp("gone", "alive");
     relay.resume.mockImplementation(async ({ chatId }) => {
@@ -82,6 +90,18 @@ describe("Resumer", () => {
     expect(sessions.get("gone")).toBeUndefined();
     expect(sessions.endReason("gone")).toBe("expired");
     expect(sessions.get("alive")).toBeDefined();
+  });
+
+  it("calls a chat that vanished with time left ended, not expired", async () => {
+    const relay = new FakeRelay();
+    const sessions = storeWith("a");
+    sessions.save({ ...sessions.get("a")!, expiresAt: 5_000 });
+    const resumer = new Resumer(relay, sessions, { now: () => 1_000 });
+    resumer.start();
+    relay.resume.mockRejectedValue(refusal("CHAT_NOT_FOUND"));
+    relay.greet();
+    await resumer.loaded();
+    expect(sessions.endReason("a")).toBe("ended");
   });
 
   it("ends a chat whose seat this token doesn't hold", async () => {

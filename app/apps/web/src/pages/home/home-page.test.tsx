@@ -37,9 +37,10 @@ function renderHome(
   sessions = storeWith(),
   openChat = vi.fn(),
   loadConfig: () => Promise<RelayConfig> = async () => CONFIG,
+  endChat = { run: vi.fn(async (_chatId: string) => {}) },
 ) {
   const relayConfig = { load: loadConfig };
-  const props = { startChat: { run }, sessions, clock, openChat, relayConfig };
+  const props = { startChat: { run }, sessions, clock, openChat, relayConfig, endChat };
   render(<HomePage {...props} />);
   return screen.getByRole("button", { name: "Start a chat" });
 }
@@ -111,23 +112,23 @@ describe("HomePage chat lists", () => {
       { chatId: "joined", role: "guest", peer: "Guest" },
     );
     renderHome(vi.fn(), sessions);
-    expect(within(list("Started by you")).getAllByRole("button")).toHaveLength(2);
-    expect(within(list("Joined")).getAllByRole("button")).toHaveLength(1);
+    expect(within(list("Started by you")).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list("Joined")).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("shows whether the other person has joined, and the time left", () => {
     renderHome(vi.fn(), storeWith({ chatId: "c1", role: "host", hoursLeft: 3 }));
-    const row = within(list("Started by you")).getByRole("button");
+    const row = within(list("Started by you")).getByRole("listitem");
     expect(row).toHaveTextContent("Started earlier");
     expect(row).toHaveTextContent("Waiting");
     expect(row).toHaveTextContent("Ends in 3 h 0 m");
   });
 
-  it("shows a joined chat as active, since its host is already there", () => {
+  it("shows a joined chat's host as online or offline, never waiting", () => {
     renderHome(vi.fn(), storeWith({ chatId: "c1", role: "guest" }));
-    const row = within(list("Joined")).getByRole("button");
+    const row = within(list("Joined")).getByRole("listitem");
     expect(row).toHaveTextContent("Guest");
-    expect(row).toHaveTextContent("Active");
+    expect(row).toHaveTextContent("Offline");
     expect(row).toHaveTextContent("Ends in 2 h 0 m");
     expect(row).not.toHaveTextContent("Waiting");
   });
@@ -145,7 +146,7 @@ describe("HomePage chat lists", () => {
       { chatId: "sooner", role: "guest", peer: "Sooner", hoursLeft: 1 },
     );
     renderHome(vi.fn(), sessions);
-    const rows = within(list("Joined")).getAllByRole("button");
+    const rows = within(list("Joined")).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Sooner");
     expect(rows[1]).toHaveTextContent("Later");
   });
@@ -154,7 +155,9 @@ describe("HomePage chat lists", () => {
     const sessions = storeWith({ chatId: "c1", role: "host" });
     renderHome(vi.fn(), sessions);
     act(() => sessions.setPeer("c1", { name: "Guest" }));
-    expect(within(list("Started by you")).getByRole("button")).toHaveTextContent("Active");
+    expect(within(list("Started by you")).getByRole("listitem")).toHaveTextContent("Offline");
+    act(() => sessions.setPeerOnline("c1", true));
+    expect(within(list("Started by you")).getByRole("listitem")).toHaveTextContent("Online");
     act(() => sessions.end("c1", "expired"));
     expect(screen.queryByRole("region", { name: "Started by you" })).not.toBeInTheDocument();
   });
@@ -172,8 +175,18 @@ describe("HomePage chat lists", () => {
     started.setHours(14, 5);
     sessions.save({ ...sessions.get("c1")!, startedAt: started.getTime() });
     renderHome(vi.fn(), sessions);
-    expect(within(list("Started by you")).getByRole("button")).toHaveTextContent(
+    expect(within(list("Started by you")).getByRole("listitem")).toHaveTextContent(
       /Started 2:05\sPM/i,
     );
+  });
+
+  it("ends a chat from its row after confirming", async () => {
+    const endChat = { run: vi.fn(async (_chatId: string) => {}) };
+    const sessions = storeWith({ chatId: "c1", role: "host" });
+    renderHome(vi.fn(), sessions, vi.fn(), async () => CONFIG, endChat);
+    const row = within(list("Started by you")).getByRole("listitem");
+    await userEvent.click(within(row).getByRole("button", { name: "End chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "End for both of us" }));
+    expect(endChat.run).toHaveBeenCalledWith("c1");
   });
 });

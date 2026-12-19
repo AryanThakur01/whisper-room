@@ -7,6 +7,7 @@ import {
   isWaitingForGuest,
   type ChatSession,
   type ChatSessions,
+  type EndReason,
 } from "@/services/chat/chat-sessions";
 import type { Invite } from "@/services/chat/share-link";
 import { timeLeft } from "@/utils/time-left";
@@ -14,9 +15,24 @@ import { Conversation } from "./conversation";
 import { JoinStep } from "./join-step";
 import { WaitingRoom } from "./waiting-room";
 
-const EXPIRED = {
-  title: "This chat has expired",
-  description: "Its time ran out, so everything was erased.",
+// What each way of ending says; every one of them has already wiped the chat.
+const ENDED: Record<EndReason, { title: string; description: string }> = {
+  expired: {
+    title: "This chat has expired",
+    description: "Its time ran out, so everything was erased.",
+  },
+  "peer-left": {
+    title: "The other person ended this chat",
+    description: "Everything in it was erased.",
+  },
+  ended: {
+    title: "This chat has ended",
+    description: "It was ended while you were away, so everything was erased.",
+  },
+  left: {
+    title: "You ended this chat",
+    description: "Everything in it was erased for both of you.",
+  },
 };
 
 const NOT_HERE = {
@@ -32,6 +48,7 @@ type ChatPageProps = {
   sessions: Sessions;
   clock: Clock;
   joinChat: { join(invite: Invite): Promise<unknown> };
+  endChat: { run(chatId: string): Promise<void> };
   onSend: (text: string) => void;
   onHome: () => void;
 };
@@ -40,23 +57,29 @@ type ChatPageProps = {
 function ChatPage({ chatId, invite, sessions, joinChat, ...rest }: ChatPageProps) {
   const session = useChatSession(sessions, chatId);
   if (session) return <OpenChat session={session} sessions={sessions} {...rest} />;
-  if (sessions.endReason(chatId) === "expired") return <Ended {...EXPIRED} />;
+  const endReason = sessions.endReason(chatId);
+  if (endReason) return <Ended {...ENDED[endReason]} />;
   if (invite?.chatId === chatId) return <JoinStep invite={invite} joinChat={joinChat} />;
   return <Ended {...NOT_HERE} />;
 }
 
-type OpenChatProps = Pick<ChatPageProps, "clock" | "onSend" | "onHome"> & {
+type OpenChatProps = Pick<ChatPageProps, "clock" | "onSend" | "onHome" | "endChat"> & {
   session: ChatSession;
   sessions: Sessions;
 };
 
 /** A chat this browser holds: the waiting room until the guest is known, then the conversation. */
-function OpenChat({ session, sessions, clock, onSend, onHome }: OpenChatProps) {
+function OpenChat({ session, sessions, clock, onSend, onHome, endChat }: OpenChatProps) {
   const remaining = useChatTimeLeft(sessions, session.chatId, session.expiresAt, clock);
   const left = timeLeft(remaining);
+  // Back to all chats once the relay has deleted it; a failure keeps the dialog open.
+  const onEnd = async () => {
+    await endChat.run(session.chatId);
+    onHome();
+  };
   if (isWaitingForGuest(session) && session.link)
-    return <WaitingRoom link={session.link!} timeLeft={left} onHome={onHome} />;
-  const props = { session, remaining, timeLeft: left, onSend, onHome };
+    return <WaitingRoom link={session.link!} timeLeft={left} onHome={onHome} onEnd={onEnd} />;
+  const props = { session, remaining, timeLeft: left, onSend, onHome, onEnd };
   return <Conversation {...props} />;
 }
 

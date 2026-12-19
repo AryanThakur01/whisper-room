@@ -18,6 +18,7 @@ class Resumer {
   constructor(
     private readonly relay: SeatRelay,
     private readonly sessions: ChatSessions,
+    private readonly clock: { now(): number } = Date,
   ) {}
 
   /** Listens for every (re)connection; returns a function that stops it. */
@@ -40,10 +41,11 @@ class Resumer {
 
   private async resume({ chatId, token }: ChatSession): Promise<void> {
     try {
-      await this.relay.resume({ chatId, token });
+      const { peerOnline } = await this.relay.resume({ chatId, token });
+      this.sessions.setPeerOnline(chatId, peerOnline);
     } catch (error) {
       if (error instanceof RelayRequestError && SEAT_GONE.has(error.code)) {
-        this.sessions.end(chatId, "expired");
+        this.sessions.endMissing(chatId, this.clock.now());
       }
     }
   }

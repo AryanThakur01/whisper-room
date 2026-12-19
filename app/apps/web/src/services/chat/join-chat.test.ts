@@ -102,6 +102,7 @@ describe("JoinChat", () => {
     const session = sessions.get(CHAT_ID);
     expect(session).toMatchObject({ role: "guest", token: relay.joins[0]!.token, peer: null });
     expect(session?.startedAt).toBe(JOINED_AT);
+    expect(session?.peerOnline).toBe(true);
     expect(session?.expiresAt).toBe(EXPIRES_AT);
   });
 

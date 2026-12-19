@@ -51,7 +51,8 @@ class JoinChat {
     const { expiresAt, peerOnline } = await this.relay.join({ chatId, token, envelope });
     const channel = ChatChannel.forGuest(ratchet);
     const session = { role: "guest" as const, chatId, token, expiresAt, channel };
-    this.sessions.save({ ...session, peer: null, messages: [], startedAt: this.clock.now() });
+    const startedAt = this.clock.now();
+    this.sessions.save({ ...session, peer: null, messages: [], startedAt, peerOnline });
     return { chatId, expiresAt, peerOnline };
   }
 }

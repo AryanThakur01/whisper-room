@@ -10,10 +10,11 @@ type ChatListProps = {
   sessions: Pick<ChatSessions, "end">;
   clock: Clock;
   onOpen: (chatId: string) => void;
+  onEnd: (chatId: string) => Promise<void>;
 };
 
 /** A titled card of chats, soonest to end first; nothing at all when the list is empty. */
-function ChatList({ title, chats, sessions, clock, onOpen }: ChatListProps) {
+function ChatList({ title, chats, sessions, clock, onOpen, onEnd }: ChatListProps) {
   if (chats.length === 0) return null;
   const headingId = `chat-list-${title.replace(/\W+/g, "-").toLowerCase()}`;
   const soonestFirst = [...chats].sort((a, b) => a.expiresAt - b.expiresAt);
@@ -31,6 +32,7 @@ function ChatList({ title, chats, sessions, clock, onOpen }: ChatListProps) {
               sessions={sessions}
               clock={clock}
               onOpen={onOpen}
+              onEnd={onEnd}
             />
           ))}
         </ul>

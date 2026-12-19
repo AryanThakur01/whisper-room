@@ -69,6 +69,14 @@ describe("ChatPersistence", () => {
     expect(await vault.get("old")).toBeUndefined();
   });
 
+  it("starts every restored chat offline, until the relay says otherwise", async () => {
+    const { persistence } = await freshPersistence();
+    persistence.save(hostChat("c1", { peerOnline: true }).session);
+    await persistence.flush();
+    const [loaded] = await persistence.load();
+    expect(loaded!.peerOnline).toBe(false);
+  });
+
   it("marks messages that never got confirmed as not sent", async () => {
     const { persistence } = await freshPersistence();
     const messages = [message("sending"), message("sent")];

@@ -25,10 +25,11 @@ type HomePageProps = {
   sessions: Pick<ChatSessions, "all" | "subscribeAll" | "end">;
   clock: Clock;
   openChat: (chatId: string) => void;
+  endChat: { run(chatId: string): Promise<void> };
 };
 
 /** Main page: start a chat, and every chat this browser holds. */
-function HomePage({ startChat, relayConfig, sessions, clock, openChat }: HomePageProps) {
+function HomePage({ startChat, relayConfig, sessions, clock, openChat, endChat }: HomePageProps) {
   const [state, setState] = useState<StartState>("idle");
   const [lifetimes, setLifetimes] = useState<RelayConfig | null>(null);
   const [lifetimeHours, setLifetimeHours] = useState<number | null>(null);
@@ -51,7 +52,8 @@ function HomePage({ startChat, relayConfig, sessions, clock, openChat }: HomePag
     }
   };
 
-  const listProps = { sessions, clock, onOpen: openChat };
+  const onEnd = (chatId: string) => endChat.run(chatId);
+  const listProps = { sessions, clock, onOpen: openChat, onEnd };
   return (
     <StageLayout>
       <Hero

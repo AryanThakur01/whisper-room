@@ -8,6 +8,7 @@ import {
   type SendRequest,
   type SendResult,
 } from "@whisper-room/protocol";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 import { ChatChannel } from "./chat-channel";
 import { ChatSessions } from "./chat-sessions";
 import { Outbox } from "./outbox";
@@ -61,6 +62,22 @@ describe("Outbox", () => {
     const { outbox, messages } = guestTab(() => Promise.reject(new Error("offline")));
     await outbox.send(CHAT_ID, "hi");
     expect(messages()[0]?.status).toBe("failed");
+  });
+
+  it("marks the message not sent when too many wait for the other person", async () => {
+    const full = new RelayRequestError({ code: "QUEUE_FULL", message: "full" });
+    const { outbox, messages, sessions } = guestTab(() => Promise.reject(full));
+    await outbox.send(CHAT_ID, "hi");
+    expect(messages()[0]?.status).toBe("failed");
+    expect(sessions.get(CHAT_ID)).toBeDefined();
+  });
+
+  it("ends the chat when the relay says it is gone", async () => {
+    const gone = new RelayRequestError({ code: "CHAT_NOT_FOUND", message: "gone" });
+    const { outbox, sessions } = guestTab(() => Promise.reject(gone));
+    await outbox.send(CHAT_ID, "hi");
+    expect(sessions.get(CHAT_ID)).toBeUndefined();
+    expect(sessions.endReason(CHAT_ID)).toBe("expired");
   });
 
   it("does nothing for a chat this tab doesn't hold", async () => {

@@ -26,6 +26,8 @@ interface ChatSession {
   link?: string;
   /** When this browser started or joined the chat; missing on chats saved before it existed. */
   startedAt?: number;
+  /** Whether the other person's connection is open, as the relay last said; unknown means offline. */
+  peerOnline?: boolean;
 }
 
 /** A host whose guest hasn't arrived; a guest always has the other person, the host, there. */
@@ -41,8 +43,8 @@ interface SessionPersistence {
   remove(chatId: string): void;
 }
 
-// Leaving and the other person leaving join these in slice 6.
-type EndReason = "expired";
+/** Why a chat ended: its time ran out, I ended it, they ended it, or it vanished with time left. */
+type EndReason = "expired" | "left" | "peer-left" | "ended";
 
 /**
  * This browser's chats, by chat id; saved to the encrypted vault once `persistTo` is called.
@@ -74,6 +76,17 @@ class ChatSessions {
 
   get(chatId: string): ChatSession | undefined {
     return this.byChatId.get(chatId);
+  }
+
+  /** Only a real change is stored, so presence flapping doesn't rewrite the vault. */
+  setPeerOnline(chatId: string, online: boolean): void {
+    if ((this.byChatId.get(chatId)?.peerOnline ?? false) === online) return;
+    this.update(chatId, (session) => ({ ...session, peerOnline: online }));
+  }
+
+  /** This browser's own connection dropped, so nobody can be known to be online. */
+  markAllOffline(): void {
+    this.all().forEach((session) => this.setPeerOnline(session.chatId, false));
   }
 
   setPeer(chatId: string, peer: ChatPeer): void {
@@ -110,6 +123,13 @@ class ChatSessions {
     this.endReasons.set(chatId, reason);
     this.persistence?.remove(chatId);
     this.notify(chatId);
+  }
+
+  /** The relay no longer has this chat: it expired if its time is up, otherwise someone ended it. */
+  endMissing(chatId: string, now: number): void {
+    const session = this.byChatId.get(chatId);
+    if (!session) return;
+    this.end(chatId, session.expiresAt <= now ? "expired" : "ended");
   }
 
   endReason(chatId: string): EndReason | undefined {

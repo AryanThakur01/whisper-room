@@ -2,7 +2,10 @@ import { ChatSessions } from "@/services/chat/chat-sessions";
 import { Expiries } from "@/services/chat/expiries";
 import { Inbox } from "@/services/chat/inbox";
 import { JoinChat } from "@/services/chat/join-chat";
+import { EndChat } from "@/services/chat/end-chat";
 import { Outbox } from "@/services/chat/outbox";
+import { PeerDepartures } from "@/services/chat/peer-departures";
+import { PresenceWatch } from "@/services/chat/presence-watch";
 import { Resumer } from "@/services/chat/resumer";
 import { StartChat } from "@/services/chat/start-chat";
 import { RelayClient } from "@/services/relay/relay-client";
@@ -21,7 +24,9 @@ const clock = new ServerClock();
 relay.onHello(({ serverTime }) => clock.sync(serverTime));
 new Inbox(relay, sessions).start();
 new Expiries(relay, sessions).start();
-const resumer = new Resumer(relay, sessions);
+new PresenceWatch(relay, sessions).start();
+new PeerDepartures(relay, sessions).start();
+const resumer = new Resumer(relay, sessions, clock);
 resumer.start();
 
 /** Loads this browser's saved chats, then saves every change; without IndexedDB, chats stay in memory. */
@@ -47,7 +52,8 @@ const services = {
   relayConfig: new RelayConfigClient(config.relayUrl),
   startChat: new StartChat(relay, config.appUrl, sessions, clock),
   joinChat: new JoinChat(relay, sessions, clock),
-  outbox: new Outbox(relay, sessions),
+  outbox: new Outbox(relay, sessions, () => clock.now()),
+  endChat: new EndChat(relay, sessions),
 };
 
 export { services };

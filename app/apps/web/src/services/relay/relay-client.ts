@@ -10,6 +10,10 @@ import type {
   Hello,
   JoinRequest,
   JoinResult,
+  LeaveRequest,
+  LeaveResult,
+  PeerLeft,
+  Presence,
   Result,
   SendRequest,
   SendResult,
@@ -66,11 +70,40 @@ class RelayClient implements ChatCreator {
     return RelayClient.unwrap(result);
   }
 
+  async leave(request: LeaveRequest): Promise<LeaveResult> {
+    const result = await this.socket.emitWithAck("leave", request);
+    return RelayClient.unwrap(result);
+  }
+
+  /** Calls `listener` when the other person ends one of this browser's chats. */
+  onPeerLeft(listener: (event: PeerLeft) => void): () => void {
+    this.socket.on("peer_left", listener);
+    return () => {
+      this.socket.off("peer_left", listener);
+    };
+  }
+
   /** Calls `listener` with the relay's greeting each time a connection opens. */
   onHello(listener: (hello: Hello) => void): () => void {
     this.socket.on("hello", listener);
     return () => {
       this.socket.off("hello", listener);
+    };
+  }
+
+  /** Calls `listener` when the other person in one of this browser's chats goes online or offline. */
+  onPresence(listener: (event: Presence) => void): () => void {
+    this.socket.on("presence", listener);
+    return () => {
+      this.socket.off("presence", listener);
+    };
+  }
+
+  /** Calls `listener` each time this browser's connection to the relay drops. */
+  onDisconnect(listener: () => void): () => void {
+    this.socket.on("disconnect", listener);
+    return () => {
+      this.socket.off("disconnect", listener);
     };
   }
 

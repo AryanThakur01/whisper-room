@@ -164,3 +164,48 @@ describe("isWaitingForGuest", () => {
     expect(isWaitingForGuest({ ...hostSession(), role: "guest" })).toBe(false);
   });
 });
+
+describe("ChatSessions presence", () => {
+  it("records whether the other person is online, and tells listeners", () => {
+    const sessions = storeWithChat();
+    const listener = vi.fn();
+    sessions.subscribe(CHAT_ID, listener);
+    sessions.setPeerOnline(CHAT_ID, true);
+    expect(sessions.get(CHAT_ID)?.peerOnline).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves nothing when presence didn't change", () => {
+    const persistence = { save: vi.fn(), remove: vi.fn() };
+    const sessions = storeWithChat();
+    sessions.persistTo(persistence);
+    sessions.setPeerOnline(CHAT_ID, true);
+    sessions.setPeerOnline(CHAT_ID, true);
+    expect(persistence.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks everyone offline when this browser loses its connection", () => {
+    const sessions = storeWithChat();
+    sessions.save({ ...hostSession("other"), peerOnline: true });
+    sessions.setPeerOnline(CHAT_ID, true);
+    sessions.markAllOffline();
+    expect(sessions.all().map((session) => session.peerOnline)).toEqual([false, false]);
+  });
+});
+
+describe("ChatSessions.endMissing", () => {
+  it("calls a missing chat expired once its time is up", () => {
+    const sessions = new ChatSessions();
+    sessions.save({ ...hostSession(), expiresAt: 100 });
+    sessions.endMissing(CHAT_ID, 100);
+    expect(sessions.endReason(CHAT_ID)).toBe("expired");
+  });
+
+  it("calls it ended while time was still left, since someone ended it", () => {
+    const sessions = new ChatSessions();
+    sessions.save({ ...hostSession(), expiresAt: 100 });
+    sessions.endMissing(CHAT_ID, 99);
+    expect(sessions.endReason(CHAT_ID)).toBe("ended");
+    expect(sessions.get(CHAT_ID)).toBeUndefined();
+  });
+});

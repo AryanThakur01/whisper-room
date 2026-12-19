@@ -1,4 +1,5 @@
 import type { SendRequest, SendResult } from "@whisper-room/protocol";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 import type { ChatSessions } from "./chat-sessions";
 
 interface MessageSender {
@@ -25,8 +26,11 @@ class Outbox {
       const envelope = session.channel.send({ t: "text", id, body, ts });
       await this.relay.send({ chatId, envelope });
       this.sessions.setStatus(chatId, id, "sent");
-    } catch {
+    } catch (error) {
       this.sessions.setStatus(chatId, id, "failed");
+      // The other person ended it, or its time ran out, while this browser didn't hear.
+      const gone = error instanceof RelayRequestError && error.code === "CHAT_NOT_FOUND";
+      if (gone) this.sessions.endMissing(chatId, this.clock());
     }
   }
 }

@@ -55,7 +55,9 @@ class ChatPersistence implements SessionPersistence {
     const unconfirmed = (message: ChatMessage) =>
       message.status === "sending" ? { ...message, status: "failed" as const } : message;
     const messages = chat.messages.map(unconfirmed);
-    return { ...chat, messages, channel: ChatChannel.restore(chat.channel) };
+    const channel = ChatChannel.restore(chat.channel);
+    // Presence is only known live; the `resume` answer sets it again.
+    return { ...chat, messages, channel, peerOnline: false };
   }
 }
 

@@ -1,6 +1,7 @@
 import { ArrowLeft, Clock } from "lucide-react";
 import { CopyField } from "@/components/blocks/copy-field";
 import { QrCode } from "@/components/blocks/qr-code";
+import { EndChatDialog } from "@/components/blocks/end-chat-dialog";
 import { StageLayout } from "@/components/blocks/stage-layout";
 import { Button } from "@/components/elements/button";
 import { Card, CardDescription, CardTitle } from "@/components/elements/card";
@@ -14,10 +15,11 @@ type WaitingRoomProps = {
   link: string;
   timeLeft: string;
   onHome: () => void;
+  onEnd: () => Promise<void>;
 };
 
 /** The host's chat page until the guest joins: the link to send and a code to scan. */
-function WaitingRoom({ link, timeLeft, onHome }: WaitingRoomProps) {
+function WaitingRoom({ link, timeLeft, onHome, onEnd }: WaitingRoomProps) {
   return (
     <StageLayout>
       <Card className="w-full max-w-md items-center gap-5 p-6 text-center sm:p-7">
@@ -40,10 +42,17 @@ function WaitingRoom({ link, timeLeft, onHome }: WaitingRoomProps) {
           Ends in {timeLeft}
         </Chip>
       </Card>
-      <Button variant="ghost" size="sm" onClick={onHome}>
-        <ArrowLeft aria-hidden="true" />
-        All chats
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={onHome}>
+          <ArrowLeft aria-hidden="true" />
+          All chats
+        </Button>
+        <EndChatDialog onConfirm={onEnd}>
+          <Button variant="ghost" size="sm" className="text-danger hover:text-danger">
+            End chat
+          </Button>
+        </EndChatDialog>
+      </div>
     </StageLayout>
   );
 }
