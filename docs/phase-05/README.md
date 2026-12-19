@@ -29,8 +29,9 @@ Setup and the protocol were built layer by layer. Everything after that is built
 | 1 to 4 | Create, join, chat back and forth, lifetime and expiry | Done | Added when built |
 | 5 | Persistent chats on two pages | Done | Added when built |
 | 6 | Offline, return, End chat | Done | Added when built |
-| 7 | Names, verification, sharing | Next | Added when built |
-| 8 to 10 | Errors, design, ship | Not started | Added when built |
+| 7 | Names, verification, sharing | Done | Added when built |
+| 8 | Errors and hardening | Next | Added when built |
+| 9 to 10 | Design, ship | Not started | Added when built |
 
 ## Working in the monorepo
 
