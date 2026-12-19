@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/elements/button";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 import { EndChatDialog } from "./end-chat-dialog";
 
 function renderDialog(onConfirm: () => Promise<void>) {
@@ -56,5 +57,14 @@ describe("EndChatDialog", () => {
     await open();
     await confirm();
     expect(screen.getByRole("button", { name: "Ending…" })).toBeDisabled();
+  });
+
+  it("says to wait when ending is rate limited", async () => {
+    renderDialog(() =>
+      Promise.reject(new RelayRequestError({ code: "RATE_LIMITED", message: "" })),
+    );
+    await open();
+    await confirm();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wait a minute, then try again.");
   });
 });

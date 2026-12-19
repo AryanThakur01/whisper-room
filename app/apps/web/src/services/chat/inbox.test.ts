@@ -15,6 +15,13 @@ import { Inbox } from "./inbox";
 const CHAT_ID = "k7Qz2mPaV0bM2rT8wYc1eH";
 const PROFILE = { t: "profile", name: "" } as const;
 const HI = { t: "text", id: "m1", body: "hi", ts: 5 } as const;
+const DROPPED = "A message couldn't be read and was dropped.";
+
+/** The same envelope with its ciphertext changed, as an attacker in between would. */
+const tampered = (envelope: Delivery["envelope"]) => ({
+  ...envelope,
+  ciphertext: envelope.ciphertext.replace(/^./, (c) => (c === "A" ? "B" : "A")),
+});
 
 /** Stands in for the relay connection: the test pushes deliveries by hand. */
 class FakeDeliveries {
@@ -25,8 +32,11 @@ class FakeDeliveries {
     return () => (this.listener = null);
   }
 
-  push(envelope: Delivery["envelope"], chatId = CHAT_ID): void {
-    this.listener?.({ chatId, msgId: 1, envelope });
+  private nextMsgId = 1;
+
+  /** Each push is a new relay message unless `msgId` repeats one, as a redelivery does. */
+  push(envelope: Delivery["envelope"], chatId = CHAT_ID, msgId = this.nextMsgId++): void {
+    this.listener?.({ chatId, msgId, envelope });
   }
 }
 
@@ -39,8 +49,9 @@ function hostTab() {
   sessions.save({ ...session, peer: null, messages: [] });
   const relay = new FakeDeliveries();
   const onPeerProfile = vi.fn();
-  const stop = new Inbox(relay, sessions, onPeerProfile).start();
-  return { relay, sessions, stop, onPeerProfile, guest: GuestMessages.for(hostKeys) };
+  const clock = { time: 1_000_000, now: () => clock.time };
+  const stop = new Inbox(relay, sessions, onPeerProfile, () => clock.now()).start();
+  return { relay, sessions, stop, onPeerProfile, clock, guest: GuestMessages.for(hostKeys) };
 }
 
 describe("Inbox", () => {
@@ -78,12 +89,32 @@ describe("Inbox", () => {
     expect(sessions.get(CHAT_ID)?.peer).toBeNull();
   });
 
-  it("drops a message that can't be decrypted", () => {
+  it("drops a message that can't be decrypted, and says so", () => {
     const { relay, sessions, guest } = hostTab();
-    const envelope = guest.next(PROFILE);
-    const tampered = { ...envelope, ciphertext: envelope.ciphertext.replace(/^./, "A") };
-    expect(() => relay.push(tampered)).not.toThrow();
-    expect(sessions.get(CHAT_ID)?.peer).toBeNull();
+    relay.push(guest.next(PROFILE));
+    expect(() => relay.push(tampered(guest.next(HI)))).not.toThrow();
+    const messages = sessions.get(CHAT_ID)!.messages;
+    expect(messages).toMatchObject([{ from: "system", body: DROPPED }]);
+  });
+
+  it("says so at most once every few seconds, so it can't be spammed", () => {
+    const { relay, sessions, guest, clock } = hostTab();
+    relay.push(guest.next(PROFILE));
+    relay.push(tampered(guest.next(HI)));
+    relay.push(tampered(guest.next(HI)));
+    expect(sessions.get(CHAT_ID)!.messages).toHaveLength(1);
+    clock.time += 5_000;
+    relay.push(tampered(guest.next(HI)));
+    expect(sessions.get(CHAT_ID)!.messages).toHaveLength(2);
+  });
+
+  it("ignores a message delivered again after a lost confirmation, quietly", () => {
+    const { relay, sessions, guest } = hostTab();
+    relay.push(guest.next(PROFILE), CHAT_ID, 10);
+    const hi = guest.next(HI);
+    relay.push(hi, CHAT_ID, 11);
+    relay.push(hi, CHAT_ID, 11);
+    expect(sessions.get(CHAT_ID)!.messages).toMatchObject([{ body: "hi", from: "them" }]);
   });
 
   it("stops when told to", () => {

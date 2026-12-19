@@ -10,10 +10,11 @@ import type { Clock } from "@/hooks/use-countdown";
 import type { ChatSessions } from "@/services/chat/chat-sessions";
 import type { StartChat } from "@/services/chat/start-chat";
 import type { NameMemory } from "@/services/profile/name-memory";
+import { FailureMessage } from "@/services/relay/failure-message";
 import { ChatList } from "./chat-list";
 import { StartAction } from "./start-action";
 
-type StartState = "idle" | "starting" | "failed";
+type StartState = { step: "idle" | "starting" } | { step: "failed"; error: string };
 
 // The relay's standard settings, offered when its /api/config can't be reached; it still checks.
 const FALLBACK_CONFIG: RelayConfig = {
@@ -36,7 +37,7 @@ type HomePageProps = {
 function HomePage(props: HomePageProps) {
   const { startChat, relayConfig, sessions, clock, openChat, endChat, nameMemory } = props;
   const choice = useNameChoice(nameMemory);
-  const [state, setState] = useState<StartState>("idle");
+  const [state, setState] = useState<StartState>({ step: "idle" });
   const [lifetimes, setLifetimes] = useState<RelayConfig | null>(null);
   const [lifetimeHours, setLifetimeHours] = useState<number | null>(null);
   const chats = useChatList(sessions);
@@ -49,12 +50,12 @@ function HomePage(props: HomePageProps) {
   }, [relayConfig]);
 
   const start = async () => {
-    setState("starting");
+    setState({ step: "starting" });
     try {
       const { chatId } = await startChat.run(chosenHours, choice.name);
       openChat(chatId);
-    } catch {
-      setState("failed");
+    } catch (error) {
+      setState({ step: "failed", error: FailureMessage.of(error, "start") });
     }
   };
 
@@ -71,8 +72,8 @@ function HomePage(props: HomePageProps) {
         description="End to end encrypted. No account. Kept only on your device."
       />
       <StartAction
-        starting={state === "starting"}
-        failed={state === "failed"}
+        starting={state.step === "starting"}
+        error={state.step === "failed" ? state.error : null}
         lifetimeOptionsHours={offered.lifetimeOptionsHours}
         lifetimeHours={chosenHours}
         onLifetimeChange={setLifetimeHours}

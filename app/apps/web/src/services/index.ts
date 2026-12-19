@@ -26,7 +26,7 @@ const clock = new ServerClock();
 relay.onHello(({ serverTime }) => clock.sync(serverTime));
 const profileReply = new ProfileReply(relay, sessions);
 const replyWithProfile = (chatId: string) => void profileReply.send(chatId);
-new Inbox(relay, sessions, replyWithProfile).start();
+new Inbox(relay, sessions, replyWithProfile, () => clock.now()).start();
 new Expiries(relay, sessions).start();
 new PresenceWatch(relay, sessions).start();
 new PeerDepartures(relay, sessions).start();

@@ -6,6 +6,7 @@ import { ChatSessions } from "@/services/chat/chat-sessions";
 import type { RelayConfig } from "@whisper-room/protocol";
 import type { HostedChat } from "@/services/chat/start-chat";
 import { NameMemory } from "@/services/profile/name-memory";
+import { RelayRequestError } from "@/services/relay/relay-request-error";
 import { HomePage } from "@/pages/home/home-page";
 
 const LINK = "https://whisperroom.app/chat/k7Qz2mPaV0bM2rT8wYc1eH#Xf3a9Lq0VbM2rT8wYc1eHg";
@@ -65,6 +66,13 @@ describe("HomePage", () => {
     const button = renderHome(() => new Promise(() => {}));
     await userEvent.click(button);
     expect(button).toBeDisabled();
+  });
+
+  it("says to wait, not to check the connection, when the relay rate limits starting", async () => {
+    const limited = new RelayRequestError({ code: "RATE_LIMITED", message: "" });
+    await userEvent.click(renderHome(async () => Promise.reject(limited)));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wait a minute, then try again.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("connection");
   });
 
   it("says so when the chat could not be created", async () => {

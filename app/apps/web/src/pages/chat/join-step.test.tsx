@@ -69,6 +69,17 @@ describe("JoinStep", () => {
     expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
 
+  it("says to wait, and offers to try again, when joining is rate limited", async () => {
+    const limited = new RelayRequestError({ code: "RATE_LIMITED", message: "" });
+    renderJoin(
+      INVITE,
+      vi.fn(() => Promise.reject(limited)),
+    );
+    await clickJoin();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wait a minute, then try again.");
+    expect(screen.getByRole("button", { name: /Join chat/ })).toBeEnabled();
+  });
+
   it("offers to try again when the relay can't be reached", async () => {
     const join = vi.fn().mockRejectedValueOnce(new Error("timeout")).mockImplementation(pending);
     renderJoin(INVITE, join);

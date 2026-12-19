@@ -6,6 +6,7 @@ import { NameField } from "@/components/blocks/name-field";
 import { StageLayout } from "@/components/blocks/stage-layout";
 import { useNameChoice } from "@/hooks/use-name-choice";
 import type { NameMemory } from "@/services/profile/name-memory";
+import { FailureMessage } from "@/services/relay/failure-message";
 import { JoinFailure } from "@/services/chat/join-failure";
 import type { Invite } from "@/services/chat/share-link";
 import { JoinAction } from "./join-action";
@@ -40,13 +41,17 @@ type JoinStepProps = {
 function JoinStep({ invite, joinChat, nameMemory }: JoinStepProps) {
   const [state, setState] = useState<JoinState>("idle");
   const choice = useNameChoice(nameMemory);
+  const [error, setError] = useState<string | null>(null);
 
   const join = async () => {
     setState("joining");
+    setError(null);
     try {
       await joinChat.join(invite, choice.name);
     } catch (error) {
+      // Dead ends get their own screen; anything else can be tried again, with the reason.
       setState(JoinFailure.of(error));
+      setError(FailureMessage.of(error, "join"));
     }
   };
 
@@ -71,7 +76,7 @@ function JoinStep({ invite, joinChat, nameMemory }: JoinStepProps) {
       {state === "joining" ? (
         <JoiningCard />
       ) : (
-        <JoinAction failed={state === "unavailable"} onJoin={join}>
+        <JoinAction error={state === "unavailable" ? error : null} onJoin={join}>
           <NameField
             name={choice.name}
             remember={choice.remember}

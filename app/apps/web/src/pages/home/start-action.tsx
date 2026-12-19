@@ -6,7 +6,8 @@ import { LifetimePicker } from "./lifetime-picker";
 
 type StartActionProps = {
   starting: boolean;
-  failed: boolean;
+  /** What went wrong last time, if anything. */
+  error: string | null;
   lifetimeOptionsHours: number[];
   lifetimeHours: number;
   onLifetimeChange: (hours: number) => void;
@@ -17,8 +18,7 @@ type StartActionProps = {
 
 /** Pick how long the chat lasts, then start it. */
 function StartAction(props: StartActionProps) {
-  const { starting, failed, lifetimeOptionsHours, lifetimeHours, onLifetimeChange, onStart } =
-    props;
+  const { starting, error, lifetimeOptionsHours, lifetimeHours, onLifetimeChange, onStart } = props;
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-3">
       {props.children}
@@ -27,9 +27,9 @@ function StartAction(props: StartActionProps) {
         hours={lifetimeHours}
         onChange={onLifetimeChange}
       />
-      {failed && (
+      {error && (
         <Text role="alert" tone="danger">
-          Couldn't start a chat. Check your connection and try again.
+          {error}
         </Text>
       )}
       <Button size="xl" disabled={starting} onClick={onStart} fullWidth className="mt-1">

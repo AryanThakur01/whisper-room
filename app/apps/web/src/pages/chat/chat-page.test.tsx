@@ -245,3 +245,12 @@ describe("ChatPage ending", () => {
     expect(screen.getByRole("link", { name: "Start your own chat" })).toHaveAttribute("href", "/");
   });
 });
+
+describe("ChatPage notices", () => {
+  it("shows a dropped message as a notice, not as a bubble", () => {
+    const notice = { id: "n1", body: "A message couldn't be read and was dropped.", ts: 1 };
+    const messages = [{ ...notice, from: "system" as const, status: "received" as const }];
+    renderChat(storeWith({ peer: { name: "Alice" }, messages }));
+    expect(screen.getByRole("note")).toHaveTextContent("couldn't be read");
+  });
+});

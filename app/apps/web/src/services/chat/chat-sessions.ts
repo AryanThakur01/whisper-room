@@ -4,12 +4,12 @@ interface ChatPeer {
   name: string;
 }
 
-/** One message on screen; "received" is the other person's, the rest are this tab's own. */
+/** One message on screen; "system" ones are the app's own notices, such as a dropped message. */
 interface ChatMessage {
   id: string;
   body: string;
   ts: number;
-  from: "me" | "them";
+  from: "me" | "them" | "system";
   status: "sending" | "sent" | "failed" | "received";
 }
 
@@ -28,6 +28,8 @@ interface ChatSession {
   startedAt?: number;
   /** The name this person chose for the chat, sent to the other person inside it. */
   myName?: string;
+  /** The relay ids of recent deliveries already handled, so a redelivery is recognised. */
+  seenMsgIds?: number[];
   /** Host only: whether the host's own profile has reached the relay. */
   profileSent?: boolean;
   /** Whether the other person's connection is open, as the relay last said; unknown means offline. */
@@ -55,6 +57,8 @@ type EndReason = "expired" | "left" | "peer-left" | "ended";
  * Every change replaces the session object, so screens that subscribe can tell something changed.
  */
 class ChatSessions {
+  // Redeliveries come right after a reconnect, so the last few hundred ids are plenty.
+  private static readonly SEEN_KEPT = 200;
   private readonly byChatId = new Map<string, ChatSession>();
   private readonly listeners = new Map<string, Set<Listener>>();
   private readonly allListeners = new Set<Listener>();
@@ -91,6 +95,14 @@ class ChatSessions {
   /** This browser's own connection dropped, so nobody can be known to be online. */
   markAllOffline(): void {
     this.all().forEach((session) => this.setPeerOnline(session.chatId, false));
+  }
+
+  /** Remembers a handled delivery; only the most recent ones are kept. */
+  markDelivered(chatId: string, msgId: number): void {
+    this.update(chatId, (session) => {
+      const seen = [...(session.seenMsgIds ?? []), msgId].slice(-ChatSessions.SEEN_KEPT);
+      return { ...session, seenMsgIds: seen };
+    });
   }
 
   markProfileSent(chatId: string): void {

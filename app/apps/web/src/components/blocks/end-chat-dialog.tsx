@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/elements/button";
 import { Text } from "@/components/elements/text";
+import { FailureMessage } from "@/services/relay/failure-message";
 import {
   Dialog,
   DialogClose,
@@ -22,22 +23,22 @@ type EndChatDialogProps = {
 function EndChatDialog({ children, onConfirm }: EndChatDialogProps) {
   const [open, setOpen] = useState(false);
   const [ending, setEnding] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const changeOpen = (next: boolean) => {
     if (ending) return;
-    setFailed(false);
+    setError(null);
     setOpen(next);
   };
 
   const confirm = async () => {
     setEnding(true);
-    setFailed(false);
+    setError(null);
     try {
       await onConfirm();
       setOpen(false);
-    } catch {
-      setFailed(true);
+    } catch (failure) {
+      setError(FailureMessage.of(failure, "end"));
     } finally {
       setEnding(false);
     }
@@ -54,9 +55,9 @@ function EndChatDialog({ children, onConfirm }: EndChatDialogProps) {
             it.
           </DialogDescription>
         </DialogHeader>
-        {failed && (
+        {error && (
           <Text role="alert" tone="danger">
-            Couldn't end the chat. Check your connection and try again.
+            {error}
           </Text>
         )}
         <DialogFooter>

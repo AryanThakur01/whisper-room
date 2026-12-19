@@ -29,14 +29,17 @@ function guestTab(send: (request: SendRequest) => Promise<SendResult>) {
   const session = { role: "guest" as const, chatId: CHAT_ID, token: "t", expiresAt: 1, channel };
   sessions.save({ ...session, peer: null, messages: [] });
   const relay = { send: vi.fn(send) };
+  const waits: number[] = [];
+  const wait = async (ms: number) => void waits.push(ms);
   const outbox = new Outbox(
     relay,
     sessions,
     () => NOW,
     () => "m1",
+    wait,
   );
   const messages = () => sessions.get(CHAT_ID)?.messages ?? [];
-  return { outbox, relay, host, sessions, messages };
+  return { outbox, relay, host, sessions, messages, waits };
 }
 
 describe("Outbox", () => {
@@ -78,6 +81,26 @@ describe("Outbox", () => {
     await outbox.send(CHAT_ID, "hi");
     expect(sessions.get(CHAT_ID)).toBeUndefined();
     expect(sessions.endReason(CHAT_ID)).toBe("expired");
+  });
+
+  it("retries quietly when rate limited, with the same envelope, then shows it sent", async () => {
+    const limited = new RelayRequestError({ code: "RATE_LIMITED", message: "slow down" });
+    const { outbox, relay, messages, waits } = guestTab(() => Promise.reject(limited));
+    relay.send.mockRejectedValueOnce(limited).mockResolvedValueOnce({ msgId: 7 });
+    await outbox.send(CHAT_ID, "hi");
+    expect(messages()[0]?.status).toBe("sent");
+    expect(waits).toEqual([500]);
+    const [first, second] = relay.send.mock.calls.map(([request]) => request.envelope);
+    expect(second).toEqual(first);
+  });
+
+  it("gives up after a few tries and marks the message not sent", async () => {
+    const limited = new RelayRequestError({ code: "RATE_LIMITED", message: "slow down" });
+    const { outbox, relay, messages, waits } = guestTab(() => Promise.reject(limited));
+    await outbox.send(CHAT_ID, "hi");
+    expect(messages()[0]?.status).toBe("failed");
+    expect(waits).toEqual([500, 1000, 2000]);
+    expect(relay.send).toHaveBeenCalledTimes(4);
   });
 
   it("does nothing for a chat this tab doesn't hold", async () => {
