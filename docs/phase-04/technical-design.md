@@ -313,31 +313,39 @@ Full decision in [phase 3 theming](../phase-03/theming.md). Claymorphism ships f
 
 ## 14. Deployment
 
-Target cost: $0 per month (free tiers).
+Target cost: about $7 per month (one Lightsail instance); everything else is on free tiers. Step by step: the [deployment runbook](../phase-07/deployment-runbook.md).
 
 | Piece | Where | Notes |
 | :--- | :--- | :--- |
-| Client | Vercel (Hobby, free) | Static build; security headers in `vercel.json` |
-| Relay | Oracle Cloud Always Free VM | Always on; one Node process; migrations run on deploy |
-| Database | Supabase (free), Postgres 17 | Region closest to the relay; the relay connects through the session pooler (IPv4). Only the `public` and `drizzle` schemas are ours. Holds only public keys, token hashes, timestamps and short lived ciphertext |
+| Client | Same Lightsail instance, served by Caddy at `whisper.aryanthakur.dev` | Static build; security headers generated from `security-headers.ts` into a Caddy snippet on every deploy |
+| Relay | AWS Lightsail, Mumbai (`ap-south-1`), 1 GB plan, at `relay.whisper.aryanthakur.dev` | Always on; one Node process on `127.0.0.1`, behind Caddy; migrations run on deploy |
+| Database | Supabase (free), Postgres 17, Mumbai | The relay connects through the session pooler (port 5432), not the transaction pooler: it sets per-connection timeouts and locks rows in transactions. Only the `public` and `drizzle` schemas are ours. Holds only public keys, token hashes, timestamps and short lived ciphertext |
+| DNS | Route 53, `aryanthakur.dev` zone | A and AAAA records for both names, to the instance's static IP |
 
-**Relay VM setup**
+**Where it's defined**
+
+| Item | Where |
+| :--- | :--- |
+| Instance, static IP, firewall, DNS, budget alert, deploy role | Terraform, `infrastructure/whisper-room` |
+| Server setup | Ansible `site.yml`: roles `base`, `firewall`, `node`, `caddy`, `relay` |
+| Releases | Ansible `deploy.yml`, run by the `Deploy` GitHub workflow on every push to `prod` |
+
+**Relay server setup**
 
 | Item | Choice |
 | :--- | :--- |
-| OS | Ubuntu LTS |
-| Process | Node 22 run by `systemd` (restart on failure, start on boot) |
-| HTTPS and WSS | Caddy as a reverse proxy in front of Node, with automatic certificates |
-| Domain | Needed for the certificate: a subdomain such as `relay.<domain>`, or a free dynamic DNS name |
-| Firewall | Only ports 80 and 443 open publicly (Oracle security list and the VM firewall); SSH by key only |
-| Updates | Unattended security upgrades enabled |
-| Deploys | GitHub Actions: build, copy to the VM over SSH, run migrations, restart the service |
-| Secrets | `DATABASE_URL` and config in an environment file readable only by the service user |
+| OS | Ubuntu 24.04 LTS, 1 GB swap |
+| Process | Node 22 run by `systemd` as an unprivileged `whisper` user (restart on failure, start on boot, sandboxed) |
+| HTTPS and WSS | Caddy as a reverse proxy in front of Node, with automatic certificates; HTTP/1.1 and HTTP/2 |
+| Firewall | Only ports 22, 80 and 443 open, twice: the Lightsail firewall and `ufw` on the instance. SSH uses Lightsail's short-lived keys and certificates; no long-lived key needed |
+| Updates | Unattended security upgrades, rebooting at 03:00 IST only when an update needs it |
+| Deploys | GitHub Actions: CI checks, build, package, then Ansible unpacks a new release, runs migrations, switches `current`, restarts and checks health. AWS access through GitHub OIDC; the role can only fetch this instance's SSH login |
+| Secrets | `DATABASE_URL` and config in `/etc/whisper-room/relay.env`, readable only by root and the relay. It never enters GitHub |
 
 **Things to watch**
 
-* Oracle may reclaim Always Free instances that stay nearly idle for long periods; check the current policy.
 * Supabase's free tier pauses a project after a week without activity; it has to be restored from the dashboard.
+* Releases are kept three deep for rollback, but migrations only go forward: rolling back past a migration needs a migration that undoes it.
 
 A deploy closes every socket; tabs reconnect and `resume`, and chats continue because their state is in Postgres.
 

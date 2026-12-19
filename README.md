@@ -19,6 +19,7 @@ Start a chat, send the link (or let the other person scan its QR code), and talk
 - [Commands](#commands)
 - [Configuration](#configuration)
 - [Security](#security)
+- [Deployment](#deployment)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -128,6 +129,8 @@ All commands run from `app/`.
 | `pnpm format` / `pnpm format:check` | Formats with Prettier, or checks formatting |
 | `pnpm db:up` / `pnpm db:stop` / `pnpm db:teardown` | Starts, stops, or deletes the local Postgres |
 | `pnpm db:push` | Applies the schema to the development database |
+| `pnpm db:migrate:dev` | Generates a migration from schema changes into `apps/server/migrations` |
+| `pnpm --filter server migrate` | Applies pending migrations (after `pnpm build`); deploys run this |
 | `pnpm --filter web audit:screens` | With `pnpm dev` running, screenshots every screen at phone and desktop width in every theme and mode |
 
 Commit messages follow `type(scope): description` (for example `feat(web): add verify popup`); the hook from `setup.sh` enforces it.
@@ -143,6 +146,7 @@ Local development needs no configuration; every value has a working default.
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |
 | `PORT` | `8080` | Port the relay listens on |
+| `HOST` | every interface | Interface to listen on; production uses `127.0.0.1`, behind Caddy |
 | `DATABASE_URL` | local Docker Postgres | Postgres connection string |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | The web app's address; the only origin allowed to connect |
 | `CHAT_LIFETIME_OPTIONS_HOURS` | `1,6,12,24` | Lifetimes the web app offers |
@@ -158,9 +162,24 @@ Local development needs no configuration; every value has a working default.
 - **Keys stay in the browser.** Private keys and plaintext never reach the relay; the share link's fingerprint never reaches it either.
 - **At rest on the device:** each chat is one IndexedDB record, encrypted with AES-GCM under a non-extractable browser key.
 - **Relay:** connections accepted only from `CLIENT_ORIGIN`; every event validated; per connection rate limits, with floods disconnected; 32 KB payload limit; seats checked by hashed tokens in constant time.
-- **Web app:** a strict Content Security Policy, HSTS and `Referrer-Policy: no-referrer`, built by [`security-headers.ts`](app/apps/web/src/configs/security-headers.ts). The host serving the production build must send the same headers.
+- **Web app:** a strict Content Security Policy, HSTS and `Referrer-Policy: no-referrer`, built by [`security-headers.ts`](app/apps/web/src/configs/security-headers.ts). In production, Caddy sends the same headers: each deploy generates its config from that file.
 
 Details: [technical design §12](docs/phase-04/technical-design.md#12-security-controls) and the [API spec](docs/phase-04/api-spec.md).
+
+---
+
+## Deployment
+
+Live at **https://whisper.aryanthakur.dev**. Every push to the `prod` branch deploys automatically.
+
+| Piece | Where |
+| :--- | :--- |
+| Web app and relay | One AWS Lightsail instance in Mumbai; Caddy serves the web app and proxies the relay, with automatic HTTPS |
+| Database | Supabase, Postgres 17, Mumbai |
+| Infrastructure | Terraform and Ansible in [AryanThakur01/infrastructure](https://github.com/AryanThakur01/infrastructure) (`whisper-room/`) |
+| Releases | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): CI checks, build, then Ansible ships it and runs migrations |
+
+How to ship, roll back and debug: [deployment runbook](docs/phase-07/deployment-runbook.md).
 
 ---
 
@@ -175,6 +194,7 @@ Details: [technical design §12](docs/phase-04/technical-design.md#12-security-c
 | [docs/phase-04/db-schema.md](docs/phase-04/db-schema.md) | Tables and how they're used |
 | [docs/phase-05/README.md](docs/phase-05/README.md) | Build status and conventions |
 | [docs/phase-05/build-plan.md](docs/phase-05/build-plan.md) | The slices the app was built in |
+| [docs/phase-07/deployment-runbook.md](docs/phase-07/deployment-runbook.md) | How production runs, ships and rolls back |
 
 ---
 
